@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Depende da tarefa 3. Receber os bytes originais, verificar assinatura e validar identidade, valor e moeda.
+Depende da tarefa 3. Receber o POST do simulador local com os bytes originais, verificar assinatura e validar identidade, valor e moeda.
 
 ### Conformidade com skills
 
@@ -18,9 +18,9 @@ RF3, RF4
 
 ## Subtarefas
 
-- [ ] 4.1 Receber os bytes originais, verificar assinatura e validar identidade, valor e moeda.
+- [ ] 4.1 Receber o POST do simulador local com os bytes originais, verificar assinatura e validar identidade, valor e moeda.
 - [ ] 4.2 Aplicar a transição atômica, iniciar as 72 horas ou liberar a reserva conforme o evento.
-- [ ] 4.3 Documentar o callback e testar avisos antecipados, inválidos, repetidos e fora de ordem. Completar o teste de duração.
+- [ ] 4.3 Documentar como o avaliador assina e envia o callback e testar avisos antecipados, inválidos, repetidos e fora de ordem. Completar o teste de duração.
 
 ## Detalhes de implementação
 
