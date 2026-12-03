@@ -11,6 +11,18 @@ Agrupe o código em `src/modules/<recurso>/`. Use nomes como `wallet.module.ts`,
 
 Declare services e repositories com `@Injectable()` e receba dependências no construtor com `private readonly`. Para acessar outro recurso, consuma o provider exportado pelo módulo responsável. Mantenha as dependências entre módulos sem ciclos.
 
+## Legibilidade e organização do código
+
+Use a organização de `~/dev_test_cobuccio` como referência para a apresentação de módulos NestJS, preservando os contratos e requisitos deste projeto. O Prettier formata a sintaxe, mas não substitui a organização manual em blocos legíveis.
+
+- Separe imports externos dos imports internos com uma linha em branco. Mantenha imports relacionados próximos, sem espalhar linhas em branco entre cada import.
+- Separe imports, constantes, decorators e declarações de classe em blocos visuais. Deixe uma linha em branco entre o construtor e o primeiro método e entre métodos da classe.
+- Dentro de cada método, agrupe instruções que compõem uma etapa e separe etapas distintas com linhas em branco: por exemplo, obtenção de dados, validação, processamento e retorno. Mantenha variáveis próximas de seu uso sem separar artificialmente instruções que pertencem à mesma etapa.
+- Use chaves em estruturas de controle, inclusive condicionais de uma linha. Coloque a condição, o corpo e o fechamento em linhas distintas. Separe cláusulas de guarda do fluxo principal com uma linha em branco.
+- Evite condensar operações, condicionais ou retornos sucessivos em uma sequência sem separação visual. Não adicione linhas em branco entre decorators que formam um mesmo conjunto.
+- Mantenha controllers fáceis de percorrer: extraia grupos extensos de documentação Swagger para decorators de operação em `decorators/`, como no projeto de referência.
+- Aplique a mesma organização a arquivos de inicialização e testes: separe configuração, execução e verificações em blocos coerentes, sem adicionar espaçamento mecânico.
+
 ## Contratos HTTP
 
 - Defina entradas HTTP como classes em `dto/*.dto.ts`. Valide seus campos com `class-validator` e configure o `ValidationPipe` global com `whitelist: true` e `transform: true` para aplicar a validação.

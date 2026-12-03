@@ -25,6 +25,7 @@ function MaxUtf8Bytes(
       },
     });
 }
+
 export class CredentialsDto {
   @ApiProperty({ example: 'cliente@example.com' })
   @Transform(({ value }: { value: unknown }) =>
