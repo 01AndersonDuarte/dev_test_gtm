@@ -19,8 +19,8 @@ RF1, RF3
 ## Subtarefas
 
 - [ ] 2.1 Conferir credenciais de sandbox Pix e disponibilidade de URL HTTPS para o webhook.
-- [ ] 2.2 Criar migração de Movie e Payment, com FK para User,, constraints, índices de ocupação e dois filmes com IDs fixos.
-- [ ] 2.3 Expor e documentar GET /movies. Testar preço, quantidade e disponibilidade no limite exato do prazo.
+- [x] 2.2 Criar migração de Movie e Payment, com FK para User,, constraints, índices de ocupação e dois filmes com IDs fixos.
+- [x] 2.3 Expor e documentar GET /movies. Testar preço, quantidade e disponibilidade no limite exato do prazo.
 
 ## Detalhes de implementação
 
@@ -34,7 +34,7 @@ CA-01, CA-04 no [PRD](prd.md).
 
 ### Testes de integração
 
-- [ ] TI-01 — Catálogo inicial. Conferir dados da migração, catálogo vazio e disponibilidade no limite exato de endsAt
+- [x] TI-01 — Catálogo inicial. Conferir dados da migração, catálogo vazio e disponibilidade no limite exato de endsAt
 
 ## Arquivos relevantes
 

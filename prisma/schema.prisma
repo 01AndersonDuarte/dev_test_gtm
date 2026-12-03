@@ -16,8 +16,41 @@ model User {
   cpf         String   @unique
   password    String
   wallets     Wallet?
+  payments    Payment[]
 
   @@map("users")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model Movie {
+  id          String    @id @db.Uuid
+  title       String
+  priceCents  Int
+  totalCopies Int
+  payments    Payment[]
+}
+
+model Payment {
+  id             String        @id @db.Uuid
+  movieId        String        @db.Uuid
+  userId         String        @db.Uuid
+  amountCents    Int
+  status         PaymentStatus
+  gatewayTradeNo String?       @unique
+  checkoutUrl    String?
+  createdAt      DateTime      @default(now())
+  startsAt       DateTime?
+  endsAt         DateTime?
+  movie          Movie         @relation(fields: [movieId], references: [id])
+  user           User          @relation(fields: [userId], references: [id])
+
+  @@index([movieId, status, endsAt])
+  @@index([userId, createdAt, id])
 }
 
 model Wallet {
