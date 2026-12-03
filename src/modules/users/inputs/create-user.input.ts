@@ -1,4 +1,6 @@
 export interface CreateUserInput {
+  name: string;
   email: string;
-  passwordHash: string;
+  password: string;
+  cpf: string;
 }

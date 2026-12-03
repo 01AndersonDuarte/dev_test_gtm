@@ -1,40 +1,45 @@
 import {
+  CanActivate,
+  ExecutionContext,
   Injectable,
   UnauthorizedException,
-  type CanActivate,
-  type ExecutionContext,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import { Request, Response } from 'express';
 
 import { AuthService } from '../modules/auth/auth.service.js';
+import { UsersService } from '../modules/users/users.service.js';
+import { AuthenticatedUser } from './types/authenticated-user.js';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly usersService: UsersService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: { id: string } }>();
-    const match = /^Bearer ([^\s]+)$/i.exec(
-      request.headers.authorization ?? '',
-    );
+    const request = context.switchToHttp().getRequest<Request>();
+    const response = context.switchToHttp().getResponse<Response>();
+    const { authorization } = request.headers;
 
-    if (!match) {
-      throw new UnauthorizedException();
-    }
+    const token = authorization && authorization.split(' ')[1];
+    if (!token) throw new UnauthorizedException();
 
     try {
-      const payload = await this.authService.checkToken(match[1]);
+      const data = this.authService.checkToken(token);
 
-      if (typeof payload.sub !== 'string' || typeof payload.exp !== 'number') {
-        throw new UnauthorizedException();
-      }
+      const user = await this.usersService.findUserByEmail(data.email);
+      if (!user) throw new UnauthorizedException();
 
-      request.user = { id: payload.sub };
+      const authenticatedUser: AuthenticatedUser = {
+        id: user.id,
+        email: user.email,
+      };
+
+      response.locals.user = authenticatedUser;
 
       return true;
-    } catch {
+    } catch (error) {
       throw new UnauthorizedException();
     }
   }

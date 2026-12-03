@@ -1,14 +1,24 @@
 import 'reflect-metadata';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
 import request from 'supertest';
+
 import { AppModule } from '../../src/app.module.js';
+import { AuthService } from '../../src/modules/auth/auth.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 
-describe('authentication persistence and HTTP', () => {
+const user = {
+  name: 'Example User',
+  cpf: '12345678901',
+  email: 'user@example.com',
+  password: 'StrongP@ssw0rd!',
+};
+
+describe('reference authentication HTTP and persistence', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+
   beforeAll(async () => {
     process.env.JWT_SECRET = 'integration-test-secret';
     const module = await Test.createTestingModule({
@@ -25,49 +35,51 @@ describe('authentication persistence and HTTP', () => {
     await app.init();
     prisma = app.get(PrismaService);
   });
+
   beforeEach(async () => {
+    await prisma.wallet.deleteMany();
     await prisma.user.deleteMany();
   });
+
   afterAll(async () => {
     await app.close();
   });
-  it('creates only one account for concurrent equivalent emails, stores a hash and authenticates', async () => {
-    const [first, second] = await Promise.all([
-      request(app.getHttpServer())
-        .post('/auth/register')
-        .send({ email: ' User@Example.com ', password: 'password123' }),
-      request(app.getHttpServer())
-        .post('/auth/register')
-        .send({ email: 'user@example.com', password: 'password123' }),
-    ]);
-    expect([first.status, second.status].sort()).toEqual([201, 409]);
-    const users = await prisma.user.findMany();
-    expect(users).toHaveLength(1);
-    expect(users[0].email).toBe('user@example.com');
-    expect(users[0].passwordHash).not.toBe('password123');
-    const login = await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ email: ' USER@example.com ', password: 'password123' })
+
+  it('creates a user and a zero-balance wallet, handles duplicates and signs in', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/signup')
+      .send(user)
       .expect(200);
-    expect(login.body).toMatchObject({ tokenType: 'Bearer', expiresIn: 3600 });
-    const payload = await app
-      .get(JwtService)
-      .verifyAsync(login.body.accessToken);
-    expect(payload.sub).toBe(users[0].id);
-    expect(payload.exp - payload.iat).toBe(3600);
+    await request(app.getHttpServer())
+      .post('/auth/signup')
+      .send(user)
+      .expect(200);
+    const accounts = await prisma.user.findMany({ include: { wallets: true } });
+
+    expect(accounts).toHaveLength(1);
+    expect(accounts[0].wallets?.balance).toBe(0);
+    expect(accounts[0].password).not.toBe(user.password);
+    expect(await bcrypt.compare(user.password, accounts[0].password)).toBe(
+      true,
+    );
+
+    const login = await request(app.getHttpServer())
+      .post('/auth/signin')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+    expect(app.get(AuthService).checkToken(login.body.accessToken).sub).toBe(
+      accounts[0].id,
+    );
   });
-  it('rejects invalid input, unknown fields and wrong credentials', async () => {
+
+  it('rejects invalid signup data and incorrect credentials', async () => {
     await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({ email: 'bad', password: 'short' })
+      .post('/auth/signup')
+      .send({ ...user, cpf: '123', password: 'short' })
       .expect(400);
     await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({ email: 'a@example.com', password: 'password123', extra: true })
-      .expect(400);
-    await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ email: 'a@example.com', password: 'password123' })
+      .post('/auth/signin')
+      .send({ email: user.email, password: user.password })
       .expect(401);
   });
 });

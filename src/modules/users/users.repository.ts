@@ -1,17 +1,39 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { CreateUserInput } from './inputs/create-user.input.js';
+import { CreateUserInput } from './inputs/create-user.input.js';
+import { User } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  createUser(data: CreateUserInput) {
-    return this.prisma.user.create({ data });
+  async createUser(userInput: CreateUserInput): Promise<User> {
+    return await this.prisma.user.create({
+      data: {
+        ...userInput,
+        wallets: {
+          create: { balance: 0 },
+        },
+      },
+    });
   }
 
-  findUserByEmail(email: string) {
-    return this.prisma.user.findUnique({ where: { email } });
+  async findUserByEmail(email: string): Promise<User | null> {
+    return await this.prisma.user.findUnique({
+      where: { email },
+    });
+  }
+
+  async findUserByCpf(cpf: string): Promise<User | null> {
+    return await this.prisma.user.findUnique({
+      where: { cpf },
+    });
+  }
+
+  async findUserById(userId: string): Promise<User | null> {
+    return await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
   }
 }

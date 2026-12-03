@@ -1,25 +1,24 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 
-import { ApiAuthLogin, ApiAuthRegister } from './decorators/auth.decorator.js';
 import { AuthService } from './auth.service.js';
-import { CredentialsDto } from './dto/credentials.dto.js';
+import { SigninDto, SignupDto } from './dto/signup.dto.js';
+import { ApiAuthSigin, ApiAuthSignup } from './decorators/auth.decorator.js';
 
-@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('register')
-  @ApiAuthRegister()
-  register(@Body() credentials: CredentialsDto) {
-    return this.authService.register(credentials);
+  @Post('signup')
+  @HttpCode(HttpStatus.OK)
+  @ApiAuthSignup()
+  async signup(@Body() newUser: SignupDto) {
+    return await this.authService.signup(newUser);
   }
 
-  @Post('login')
-  @HttpCode(200)
-  @ApiAuthLogin()
-  login(@Body() credentials: CredentialsDto) {
-    return this.authService.login(credentials);
+  @Post('signin')
+  @HttpCode(HttpStatus.OK)
+  @ApiAuthSigin()
+  async signin(@Body() userSigninData: SigninDto) {
+    return await this.authService.signin(userSigninData);
   }
 }

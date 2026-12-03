@@ -2,13 +2,13 @@
 
 ## Resumo
 
-Implementar o [PRD](prd.md) na API NestJS existente. Usar três tabelas: User, Movie e Payment. Cada linha de pagamento representa também a reserva e, após confirmação, o aluguel. O catálogo calcula a disponibilidade a partir dessas linhas.
+Implementar o [PRD](prd.md) na API NestJS existente. Usar User e Wallet conforme `dev_test_cobuccio`, além de Movie e Payment para a locadora. Cada linha de pagamento representa também a reserva e, após confirmação, o aluguel. O catálogo calcula a disponibilidade a partir dessas linhas.
 
 ## Arquitetura do sistema
 
 ### Visão dos componentes
 
-- AuthModule cadastra contas, verifica senhas e emite JWT com @nestjs/jwt. Exporta o guard usado pelo PaymentsController. O webhook tem autenticação própria.
+- AuthModule e UsersModule reproduzem os módulos de `dev_test_cobuccio`, incluindo serviços, repositório, DTOs e tipos. O guard usa AuthService e UsersService; o módulo protegido deve importar ambos. O webhook tem autenticação própria.
 - MoviesModule lista os filmes por meio de MoviesController e MoviesRepository. Compartilhar a consulta de ocupação com o fluxo de reserva, passando o cliente Prisma da transação.
 - PaymentsModule reúne PaymentsController, PaymentsService e PaymentsRepository. PagsmileClient chama o checkout. O controller de webhook recebe o corpo original e encaminha a confirmação ao mesmo módulo.
 - AppModule compõe os módulos. No bootstrap, habilitar rawBody, ValidationPipe global com whitelist, transform e rejeição de campos extras para entradas do cliente. O webhook aceita campos adicionais do provedor após verificar a assinatura. Swagger UI em /docs e contrato em /docs-json. [OpenAPI do NestJS](https://docs.nestjs.com/openapi/introduction)
@@ -27,15 +27,15 @@ Implementar o [PRD](prd.md) na API NestJS existente. Usar três tabelas: User, M
 
 ### Modelos de dados
 
-#### User
+#### User e Wallet
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| id | UUID v4 | chave primária e claim sub do token |
-| email | texto único | validar, remover espaços externos e converter para minúsculas antes de buscar ou gravar |
-| passwordHash | texto | bcrypt com salt individual e custo 12, privado |
+Reproduzir `User` e `Wallet` de `dev_test_cobuccio`: `users` tem UUID, `createdAt`, `updatedAt`, `name`, `email` único, `cpf` único e `password` com hash bcrypt; `wallets` tem UUID, timestamps, saldo e `userId` único. O cadastro cria a carteira com saldo zero junto com o usuário. A carteira existe para preservar o fluxo de referência e não participa dos pagamentos da locadora.
 
-Cadastro e login recebem email e password. Cadastro aceita de 8 caracteres até 72 bytes UTF-8 por compatibilidade com bcrypt. Rejeitar excesso antes do hash. Login verifica o hash e emite JWT HS256 de uma hora, com exp e sub. Verificar exp, assinatura e algoritmo no guard. Carregar JWT_SECRET forte do ambiente e falhar na inicialização se ausente. A restrição unique do banco protege cadastros simultâneos. Responder 401 genérico tanto para conta desconhecida quanto para senha incorreta.
+Esta alteração substitui o comportamento de duplicidade descrito em CA-08 do PRD: a resposta pública é 200 tanto para conta nova quanto para e-mail ou CPF já cadastrado.
+
+O cadastro recebe `name`, `cpf`, `email` e `password`; CPF deve conter 11 dígitos e senha deve satisfazer `IsStrongPassword` e mínimo de oito caracteres. Não há normalização de e-mail ou limite explícito em bytes. Senhas usam bcrypt custo 10. O serviço consulta e-mail e CPF antes de criar e retorna resposta vazia tanto em caso de duplicidade quanto em sucesso. A restrição única protege o banco em caso de corrida, mas o fluxo de referência não traduz a exceção de concorrência. Contas existentes no schema anterior exigem migração explícita de nome e CPF antes da migração de banco.
+
+O login usa e-mail e senha, responde erro 401 genérico para credenciais inválidas e retorna apenas `accessToken`. O JWT contém e-mail e `sub`, expira em três dias e usa issuer `dev_test_cobuccio` e audience `users`. `JWT_SECRET` é carregado do ambiente. O guard verifica o token, procura o usuário por e-mail e coloca `{ id, email }` em `response.locals.user`; o decorator `User` recupera esse valor. O guard reproduz a extração do segundo campo do cabeçalho de autorização do projeto de referência.
 
 #### Movie
 
@@ -68,8 +68,8 @@ Usar o envelope de exceções Nest com statusCode, message (texto ou lista de va
 
 | Rota | Entrada e exemplo | Respostas |
 |---|---|---|
-| POST /auth/register | email e password | 201 {id,email}, 400 dados inválidos, 409 e-mail em uso |
-| POST /auth/login | email e password | 200 {accessToken,tokenType:"Bearer",expiresIn:3600}, 400 entrada inválida, 401 credenciais inválidas |
+| POST /auth/signup | name, cpf, email e password | 200 resposta vazia para cadastro ou duplicidade, 400 dados inválidos |
+| POST /auth/signin | email e password | 200 {accessToken}, 400 entrada inválida, 401 credenciais inválidas |
 | GET /payments | Bearer e filtros opcionais status (PENDING, PAID, FAILED) e movieId (UUID v4) | 200 Payment[] ordenado por createdAt desc, id desc, inclusive [], 400 filtro inválido, 401 token ausente ou inválido |
 | GET /movies | Sem parâmetros | 200 lista de Movie, inclusive [] em base vazia |
 | POST /payments | Bearer e JSON com paymentId e movieId UUID v4, por exemplo `{"paymentId":"10000000-0000-4000-8000-000000000001","movieId":"00000000-0000-4000-8000-000000000001"}` | 201 pagamento criado com checkout, 200 repetição idêntica, 400 corpo inválido, 401 token ausente ou inválido, 404 filme ausente, 409 indisponibilidade ou ID reutilizado com outros dados, 502 recusa técnica definitiva, 503 resultado incerto |
@@ -102,8 +102,8 @@ Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros c
 | TI-04 | Webhook. Sucesso antecipado, duplicado, fora de ordem, expiração, cancelamento e recusa preservam transições e disponibilidade | CA-04, CA-05, CA-06 |
 | E2E-01 | Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas | CA-01 a CA-06 |
 | E2E-02 | Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README | CA-07 |
-| TU-04 | Credenciais. Validar normalização, limite em bytes e verificação de senha e token expirado | CA-08 |
-| TI-05 | Contas. Cadastro concorrente com e-mail equivalente cria uma conta, hash persistido difere da senha e login devolve JWT válido | CA-08 |
+| TU-04 | Credenciais. Validar senha forte, verificação de senha, assinatura e expiração do token | CA-08 |
+| TI-05 | Contas. Cadastro cria usuário e carteira, duplicidade retorna 200, hash persistido difere da senha e login devolve JWT válido | CA-08 |
 | TI-06 | Autorização e histórico. Cruzar duas contas, filtros combinados, lista vazia e tentativas de consultar ou reutilizar ID alheio | CA-09 |
 | TI-07 | Logs JSON no modo de produção. Conferir correlação e ausência de valores sensíveis sentinela no sucesso e no erro | CA-11 |
 | E2E-03 | Autenticar duas contas via HTTP, criar cobrança e verificar histórico isolado e rejeição de token inválido | CA-08, CA-09 |
@@ -167,4 +167,4 @@ criar-prd, criar-techspec e criar-tasks para planejamento. executar-task, execut
 
 ### Arquivos relevantes e dependentes
 
-prisma/schema.prisma, prisma/migrations/, src/modules/{auth,movies,payments,health}/, src/prisma/, src/app.module.ts, src/main.ts, test/, vitest.config.ts, .env.example e README.md.
+prisma/schema.prisma, prisma/migrations/, src/modules/{auth,users,movies,payments,health}/, src/prisma/, src/app.module.ts, src/main.ts, test/, vitest.config.ts, .env.example e README.md.
