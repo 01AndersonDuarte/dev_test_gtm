@@ -1,0 +1,31 @@
+# Backend NestJS
+
+Base modular em NestJS, Prisma e PostgreSQL.
+
+## Docker Compose
+
+Requisitos: Docker e Docker Compose.
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+A API fica disponível em `http://localhost:5000` e o PostgreSQL em `localhost:5434`. O Compose configura a conexão da API com o banco do container automaticamente.
+
+## Execução local
+
+Requisitos: Node.js 24, npm e PostgreSQL 17 local. Crie um banco e configure `DATABASE_URL` no `.env` para apontar para ele.
+
+```bash
+cp .env.example .env
+npm ci
+npm run prisma:prod
+npm run start:dev
+```
+
+A API fica disponível em `http://localhost:3000`. A rota `GET /health` verifica a aplicação e a conexão com o banco. Para usar o PostgreSQL do Compose com a aplicação local, execute `docker compose up -d postgres` e configure a porta `5434` no `DATABASE_URL`.
+
+## Prisma
+
+Defina os modelos em `prisma/schema.prisma` e crie migrações com `npm run prisma:dev`. Para gerar o cliente, use `npm run prisma:generate`; para aplicar migrações existentes, `npm run prisma:prod`; e para explorar os dados, `npm run prisma:studio`.
