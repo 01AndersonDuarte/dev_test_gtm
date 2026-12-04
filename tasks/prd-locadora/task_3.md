@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Depende da tarefa 2. Validar DTOs e variáveis de ambiente. Configurar o token de staging, migrar o campo de código Pix e validar a criação de uma cobrança simulada na Juntos Se Faz.
+Depende da tarefa 2. Validar DTOs e variáveis de ambiente. Configurar a chave secreta do sandbox da Stripe, migrar o campo de código Pix e validar a criação de uma cobrança simulada no sandbox da Stripe.
 
 ### Conformidade com skills
 
@@ -18,7 +18,7 @@ RF2, RF3
 
 ## Subtarefas
 
-- [ ] 3.1 Validar DTOs e variáveis de ambiente. Configurar o token de staging, migrar o campo de código Pix e validar a criação de uma cobrança simulada na Juntos Se Faz.
+- [ ] 3.1 Validar DTOs e variáveis de ambiente. Configurar a chave secreta do sandbox da Stripe, migrar o campo de código Pix e validar a criação de uma cobrança simulada no sandbox da Stripe.
 - [ ] 3.2 Implementar POST /payments autenticado, com reserva atômica, preço do catálogo e referência reutilizável. Tratar rejeição definitiva e resposta incerta.
 - [ ] 3.3 Expor GET /payments/{id} restrito ao titular autenticado, documentar os contratos e testar concorrência, repetição e falhas. Cobrir o preço em TU-01 e completar a duração na tarefa 4.
 
@@ -34,7 +34,7 @@ CA-02, CA-03, CA-05, CA-06 no [PRD](prd.md).
 
 ### Testes de unidade
 
-- [ ] TU-01 — Preço e duração. Converter centavos sem arredondamento indevido e somar exatamente 72 horas em UTC
+- [ ] TU-01 — Preço e duração. Enviar o valor em centavos inteiros e somar exatamente 72 horas em UTC
 - [ ] TU-02 — Resposta da criação do Pix. Distinguir sucesso, rejeição e resultado incerto
 
 ### Testes de integração

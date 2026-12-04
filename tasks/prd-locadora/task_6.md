@@ -19,12 +19,12 @@ RF5, RF8
 ## Subtarefas
 
 - [ ] 6.1 Publicar /docs e /docs-json com schemas, parâmetros, respostas e exemplos para todas as rotas, incluindo health e webhook.
-- [ ] 6.2 Configurar o limite de cobertura e executar npm run lint, npm run build, npm test, npm run test:cov e npm run test:e2e. Executar o fluxo do Swagger com staging da Juntos Se Faz e callback enviado pelo avaliador.
+- [ ] 6.2 Configurar o limite de cobertura e executar npm run lint, npm run build, npm test, npm run test:cov e npm run test:e2e. Executar o fluxo do Swagger no sandbox da Stripe com evento da cobrança criada.
 - [ ] 6.3 Validar o README em clone limpo. Documentar objetivo, arquitetura, gateway, variáveis, banco, portas, execução, Swagger, testes, reconciliação e uso e revisão da IA. Registrar resultados sem dados sensíveis.
 - [ ] 6.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
 
 - [ ] 6.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
-- [ ] 6.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, token de staging e segredo do simulador configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
+- [ ] 6.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
 - [ ] 6.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
 
 ## Detalhes de implementação

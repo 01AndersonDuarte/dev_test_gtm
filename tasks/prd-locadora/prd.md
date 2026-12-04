@@ -6,7 +6,7 @@ Uma locadora digital oferece títulos com quantidade limitada de cópias para al
 
 ## Objetivos
 
-- Permitir que o avaliador conclua um aluguel usando uma cobrança Pix simulada em staging e consulte o resultado após reiniciar a aplicação.
+- Permitir que o avaliador conclua um aluguel usando uma cobrança Pix no sandbox da Stripe e consulte o resultado após reiniciar a aplicação.
 - Manter a disponibilidade entre zero e o total de cópias, inclusive quando duas pessoas disputam a última.
 - Conceder exatamente 72 horas de aluguel a partir da primeira confirmação válida. Essa duração fixa é uma premissa do produto.
 
@@ -22,7 +22,7 @@ Uma locadora digital oferece títulos com quantidade limitada de cópias para al
 ## Principais funcionalidades
 
 - RF1. Oferecer um catálogo inicial com título, preço em reais e total de cópias definido por filme.
-- RF2. Reservar uma cópia e gerar uma cobrança no staging da Juntos Se Faz. A cobrança pertence à conta autenticada. A locadora determina preço e duração.
+- RF2. Reservar uma cópia e gerar uma cobrança no sandbox da Stripe. A cobrança pertence à conta autenticada. A locadora determina preço e duração.
 - RF3. Consultar a cobrança pela referência da operação, incluindo valor, situação do pagamento, código Pix simulado enquanto disponível e datas de aluguel.
 - RF4. Confirmar o aluguel por notificação autenticada. Liberar a reserva diante de falha definitiva e disponibilizar a cópia ao término das 72 horas.
 - RF5. Entregar API documentada, testes reproduzíveis, histórico de commits e instruções de execução e de uso de IA.
@@ -43,12 +43,12 @@ Uma locadora digital oferece títulos com quantidade limitada de cópias para al
 
 - CA-08 (RF6). Cadastro válido cria uma conta, e-mail repetido é recusado e credenciais válidas permitem entrar. Senha inválida e token ausente, inválido ou expirado impedem o acesso protegido.
 - CA-09 (RF6–7). Duas contas podem alugar o mesmo título. Cada uma consulta apenas os próprios pagamentos. O histórico ordena do mais recente para o mais antigo e permite combinar filme e situação, inclusive com resultado vazio.
-- CA-10 (RF8). Docker Compose inicia uma instalação limpa. A URL HTTPS de testes serve o Swagger UI e recebe um webhook simulado enviado pelo avaliador. O README permite ao avaliador repetir o fluxo hospedado.
+- CA-10 (RF8). Docker Compose inicia uma instalação limpa. A URL HTTPS de testes serve o Swagger UI e recebe um webhook assinado pela Stripe para a cobrança de teste. O README permite ao avaliador repetir o fluxo hospedado.
 - CA-11 (RF8). No ambiente hospedado de testes, uma requisição de criação e uma confirmação geram logs JSON correlacionáveis ao pagamento. Os logs omitem senhas, hashes, tokens, credenciais e dados do pagador. O endpoint de login entrega o token ao titular e o hash da senha permanece privado.
 
 ## Experiência do usuário
 
-O avaliador entra pelo Swagger, escolhe o filme e cria o pagamento. A API retorna o código Pix simulado. O avaliador envia a confirmação assinada ao webhook da locadora e consulta o pagamento para ver as datas do aluguel.
+O avaliador entra pelo Swagger, escolhe o filme e cria o pagamento. A API retorna o código Pix simulado. A Stripe confirma o Pix de teste pelo webhook. O avaliador consulta o pagamento para ver as datas do aluguel.
 
 ## Restrições técnicas de alto nível
 

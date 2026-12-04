@@ -24,7 +24,7 @@ RF1, RF3
 
 ## Detalhes de implementação
 
-Conferência de 03/12/2026: JUNTOS_SE_FAZ_TOKEN ausente no ambiente e no .env. A chamada autenticada fica para a tarefa 3. O simulador pode enviar a notificação diretamente à API em localhost na tarefa 4.
+Conferência de 03/12/2026: JUNTOS_SE_FAZ_TOKEN ausente no ambiente e no .env. Após essa conferência, o projeto adotou o sandbox da Stripe. As tarefas 3 e 4 descrevem a configuração vigente.
 
 Consultar “Modelos de dados” na [TechSpec](techspec.md).
 

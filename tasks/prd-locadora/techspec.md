@@ -10,7 +10,7 @@ Implementar o [PRD](prd.md) na API NestJS existente. Usar User e Wallet conforme
 
 - AuthModule e UsersModule reproduzem os módulos de `dev_test_cobuccio`, incluindo serviços, repositório, DTOs e tipos. O guard usa AuthService e UsersService; o módulo protegido deve importar ambos. O webhook tem autenticação própria.
 - MoviesModule lista os filmes por meio de MoviesController e MoviesRepository. Compartilhar a consulta de ocupação com o fluxo de reserva, passando o cliente Prisma da transação.
-- PaymentsModule reúne PaymentsController, PaymentsService e PaymentsRepository. JuntosSeFazClient cria o Pix simulado. O controller de webhook recebe o corpo original e encaminha a confirmação ao mesmo módulo.
+- PaymentsModule reúne PaymentsController, PaymentsService e PaymentsRepository. StripePixClient cria o Pix simulado. O controller de webhook recebe o corpo original e encaminha a confirmação ao mesmo módulo.
 - AppModule compõe os módulos. No bootstrap, habilitar rawBody, ValidationPipe global com whitelist, transform e rejeição de campos extras para entradas do cliente. O webhook aceita campos adicionais do evento simulado após verificar a assinatura. Swagger UI em /docs e contrato em /docs-json. [OpenAPI do NestJS](https://docs.nestjs.com/openapi/introduction)
 
 ## Design de implementação
@@ -74,26 +74,26 @@ Usar o envelope de exceções Nest com statusCode, message (texto ou lista de va
 | GET /movies | Sem parâmetros | 200 lista de Movie, inclusive [] em base vazia |
 | POST /payments | Bearer e JSON com paymentId e movieId UUID v4, por exemplo `{"paymentId":"10000000-0000-4000-8000-000000000001","movieId":"00000000-0000-4000-8000-000000000001"}` | 201 pagamento criado com código Pix simulado, 200 repetição idêntica, 400 corpo inválido, 401 token ausente ou inválido, 404 filme ausente, 409 indisponibilidade ou ID reutilizado com outros dados, 502 recusa técnica definitiva, 503 resultado incerto |
 | GET /payments/{id} | Bearer e UUID v4 da operação | 200 Payment, 400 UUID inválido, 401 token ausente ou inválido, 404 inexistente ou de outro titular |
-| POST /webhooks/juntos-se-faz | JSON e header X-Simulator-Signature segundo o contrato abaixo | 200 texto success após persistir ou reconhecer repetição, 400 payload inválido, 401 assinatura inválida, 404 referência ausente, 409 divergência de identidade, valor ou moeda, 503 falha temporária de persistência |
+| POST /webhooks/stripe | JSON e header Stripe-Signature segundo o contrato abaixo | 200 texto success após persistir ou reconhecer repetição, 400 payload inválido, 401 assinatura inválida, 404 referência ausente, 409 divergência de identidade, valor ou moeda, 503 falha temporária de persistência |
 | GET /health | Sem parâmetros | 200 banco conectado, 503 banco indisponível, conforme controller existente |
 
-Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros cumulativamente. Reuso de paymentId por outro titular em POST recebe 409 genérico, sem expor a operação. O webhook continua exigindo somente a assinatura do simulador. Configurar Bearer no Swagger UI apenas nas operações protegidas. Documentar no OpenAPI parâmetros, header, corpos, campos opcionais, exemplos concretos de sucesso e de cada erro. No exemplo de webhook indicar como produzir uma notificação de sandbox válida para a demonstração.
+Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros cumulativamente. Reuso de paymentId por outro titular em POST recebe 409 genérico, sem expor a operação. O webhook continua exigindo somente a assinatura da Stripe. Configurar Bearer no Swagger UI apenas nas operações protegidas. Documentar no OpenAPI parâmetros, header, corpos, campos opcionais, exemplos concretos de sucesso e de cada erro. No exemplo de webhook indicar como produzir uma notificação de sandbox válida para a demonstração.
 
 ## Pontos de integração
 
-**Criação.** Na tarefa 3, adicionar uma migração para o campo opcional pixCode e adaptar a constraint de FAILED. Enviar POST a https://www.juntosefaz.com.br/gateway/api/v1/payments com Bearer JUNTOS_SE_FAZ_TOKEN, reference igual ao paymentId, amount em reais (1200 centavos vira 12), currency BRL e method pix. Usar dados fictícios. Validar a referência, valor, moeda, método, id, status, simulated e pix_code da resposta antes de gravar. A consulta e o histórico usam o PostgreSQL da locadora. [Referência da Juntos Se Faz](https://www.juntosefaz.com.br/gateway/docs)
+**Criação.** Na tarefa 3, adicionar o campo opcional pixCode e adaptar a constraint de FAILED. Usar o SDK da Stripe com chave de sandbox e rejeitar chaves de produção. Criar e confirmar um PaymentIntent Pix com amount em centavos inteiros, currency=brl, dados fictícios do pagador e metadata.paymentId. Usar o paymentId como chave de idempotência. Validar livemode=false, referência, valor e moeda. Gravar o ID do PaymentIntent em gatewayTradeNo e, quando disponível, next_action.pix_display_qr_code.data em pixCode. [Pix na Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
 
 **Reserva.** Em transação curta, bloquear a linha do filme para atualização, verificar se a operação já existe, contar ocupações e inserir PENDING. A unicidade de paymentId também protege pedidos simultâneos com filmes diferentes. Em conflito de unicidade, reler e comparar filme e cliente. Só a requisição que inseriu a linha chama o gateway, após o commit. Uma repetição idêntica devolve o estado atual, inclusive enquanto o código Pix ainda é nulo. Gravar a resposta sem sobrescrever um estado terminal que o webhook já tenha aplicado.
 
-**Falhas.** Recusa definitiva encerra a reserva como FAILED. Timeout, 5xx ou resposta ilegível mantêm PENDING. O sandbox não persiste operações para reconciliação. Documentar o resultado incerto e permitir que o avaliador simule um evento terminal assinado. Evitar uma segunda criação automática.
+**Falhas.** Recusa definitiva encerra a reserva como FAILED. Timeout, 5xx ou resposta ilegível mantêm PENDING. Conferir o PaymentIntent no sandbox por ID ou pela referência em metadata e reprocessar o evento correspondente para reconciliar a reserva. Evitar uma segunda criação automática.
 
-**Notificação.** O avaliador ou teste envia o POST diretamente ao endpoint da locadora, inclusive via localhost. O formato é próprio do simulador. Assinar os bytes originais com HMAC-SHA256 usando SIMULATOR_WEBHOOK_SECRET e enviar o digest hexadecimal no header X-Simulator-Signature. Comparar em tempo constante e validar reference, gatewayId, amountCents, currency BRL e method pix. Se a confirmação anteceder a resposta de criação, associar gatewayId apenas se vazio ou coincidente. Atualizar somente PENDING. approved ativa PAID e define as datas com intervalo de 72 horas. declined, failed, cancelled e expired liberam a reserva. Preservar o estado em eventos intermediários, repetidos ou atrasados. Responder success após persistir.
+**Notificação.** Receber eventos snapshot em POST /webhooks/stripe. Verificar Stripe-Signature sobre os bytes originais com o SDK e STRIPE_WEBHOOK_SECRET. Exigir livemode=false. Nos eventos de Pix da locadora, conferir metadata.paymentId, ID do PaymentIntent, valor em centavos e moeda. Se o evento chegar primeiro, associar o ID do provedor apenas se vazio ou coincidente. Atualizar somente PENDING. payment_intent.succeeded com valor recebido integral ativa PAID por 72 horas. payment_intent.payment_failed (inclusive expiração do Pix) e payment_intent.canceled liberam a reserva. Reconhecer repetições e ignorar eventos fora do escopo. [Webhooks da Stripe](https://docs.stripe.com/webhooks)
 
 ## Abordagem de testes
 
 | ID | Caso e resultado esperado | Critérios |
 |---|---|---|
-| TU-01 | Preço e duração. Converter centavos sem arredondamento indevido e somar exatamente 72 horas em UTC | CA-02, CA-04 |
+| TU-01 | Preço e duração. Enviar o valor em centavos inteiros e somar exatamente 72 horas em UTC | CA-02, CA-04 |
 | TU-02 | Resposta da criação do Pix. Distinguir sucesso, rejeição e resultado incerto | CA-02, CA-05 |
 | TU-03 | Autenticidade e integridade. Rejeitar corpo alterado, header inválido e divergências do pagamento | CA-06 |
 | TI-01 | Catálogo inicial. Conferir dados da migração, catálogo vazio e disponibilidade no limite exato de endsAt | CA-01, CA-04 |
@@ -118,7 +118,7 @@ Usar PostgreSQL isolado para transações e concorrência. Substituir somente a 
 
 ### Testes E2E
 
-Reutilizar Supertest e o setup de PostgreSQL existente em test/integration. Verificar o documento OpenAPI automaticamente e executar a jornada do Swagger UI também no sandbox, com token de staging e notificação enviada pelo avaliador. Registrar a data e o resultado real no README, sem dados sensíveis.
+Reutilizar Supertest e o setup de PostgreSQL existente em test/integration. Verificar o documento OpenAPI automaticamente e executar a jornada do Swagger UI também no sandbox, com chave de teste e evento enviado pela Stripe. Registrar a data e o resultado real no README, sem dados sensíveis.
 
 Em aceite operacional (CA-10), subir o Compose em volume vazio, reiniciar preservando dados e repetir o fluxo de sandbox na URL HTTPS implantada. Verificar /health, /docs e webhook simulado antes de registrar as URLs.
 
@@ -135,7 +135,7 @@ Em aceite operacional (CA-10), subir o Compose em volume vazio, reiniciar preser
 
 ### Dependências técnicas
 
-Node 24, PostgreSQL 17 e Docker Compose. Para a chamada externa da tarefa 3, configurar o token Bearer de staging da Juntos Se Faz. Na tarefa 4, configurar separadamente o segredo do simulador.
+Node 24, PostgreSQL 17 e Docker Compose. Para a chamada externa da tarefa 3, configurar STRIPE_SECRET_KEY com chave de teste do sandbox. Na tarefa 4, configurar separadamente STRIPE_WEBHOOK_SECRET com o segredo do endpoint de teste.
 
 ## Monitoramento e observabilidade
 
@@ -155,7 +155,7 @@ Reutilizar o Dockerfile e o Compose existentes. Validar a imagem com API e Postg
 
 ### Riscos conhecidos
 
-O sandbox devolve respostas simuladas, inclusive para identificadores inexistentes. A demonstração usa a referência e o estado persistidos pela locadora.
+O evento pode chegar antes da resposta de criação. Correlacionar ambos pelo paymentId para preservar o estado persistido.
 
 ### Conformidade com o AGENTS.md e as rules
 
