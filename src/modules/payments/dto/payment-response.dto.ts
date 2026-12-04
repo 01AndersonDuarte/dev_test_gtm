@@ -8,6 +8,10 @@ export class PaymentResponseDto {
 
   @Expose()
   @ApiProperty({ format: 'uuid' })
+  rentalId!: string;
+
+  @Expose()
+  @ApiProperty({ format: 'uuid' })
   movieId!: string;
 
   @Expose()

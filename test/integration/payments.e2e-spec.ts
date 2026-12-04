@@ -3,17 +3,35 @@ import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
+import { vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
-import { vi } from 'vitest';
 import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
 
-describe('payments', () => {
+const movieId = '00000000-0000-4000-8000-000000000002';
+describe('movie rentals', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let token: string;
+  let otherToken: string;
   const create = vi.fn();
+
+  async function signUp(email: string, cpf: string) {
+    await request(app.getHttpServer())
+      .post('/auth/signup')
+      .send({ name: 'User', cpf, email, password: 'StrongP@ssw0rd!' })
+      .expect(200);
+    const login = await request(app.getHttpServer())
+      .post('/auth/signin')
+      .send({ email, password: 'StrongP@ssw0rd!' })
+      .expect(200);
+    return login.body.accessToken as string;
+  }
+  const rent = (accessToken = token) =>
+    request(app.getHttpServer())
+      .post(`/movies/${movieId}/rent`)
+      .auth(accessToken, { type: 'bearer' });
 
   beforeAll(async () => {
     process.env.JWT_SECRET = 'integration-test-secret';
@@ -31,32 +49,15 @@ describe('payments', () => {
     );
     await app.init();
     prisma = app.get(PrismaService);
-    await request(app.getHttpServer())
-      .post('/auth/signup')
-      .send({
-        name: 'User',
-        cpf: '12345678901',
-        email: 'payments@example.com',
-        password: 'StrongP@ssw0rd!',
-      })
-      .expect(200);
-    const login = await request(app.getHttpServer())
-      .post('/auth/signin')
-      .send({ email: 'payments@example.com', password: 'StrongP@ssw0rd!' })
-      .expect(200);
-    token = login.body.accessToken;
+    token = await signUp('payments@example.com', '12345678901');
+    otherToken = await signUp('other@example.com', '10987654321');
   });
-
   beforeEach(async () => {
     await prisma.payment.deleteMany();
     await prisma.rental.deleteMany();
     await prisma.movie.upsert({
-      where: { id: '00000000-0000-4000-8000-000000000002' },
-      create: {
-        id: '00000000-0000-4000-8000-000000000002',
-        title: 'Horizonte',
-        priceCents: 1500,
-      },
+      where: { id: movieId },
+      create: { id: movieId, title: 'Movie', priceCents: 1500 },
       update: { priceCents: 1500 },
     });
     create.mockReset().mockImplementation(async (id: string) => ({
@@ -64,7 +65,6 @@ describe('payments', () => {
       pixCode: 'pix-test',
     }));
   });
-
   afterAll(async () => {
     await prisma.payment.deleteMany();
     await prisma.rental.deleteMany();
@@ -72,136 +72,98 @@ describe('payments', () => {
     await app.close();
   });
 
-  it('allows concurrent payments for the same digital movie and reuses a reference', async () => {
-    const movieId = '00000000-0000-4000-8000-000000000002';
-    const paymentId = randomUUID();
-    await request(app.getHttpServer())
-      .post('/auth/signup')
-      .send({
-        name: 'Second',
-        cpf: '11223344556',
-        email: 'second@example.com',
-        password: 'StrongP@ssw0rd!',
-      })
-      .expect(200);
-    const secondLogin = await request(app.getHttpServer())
-      .post('/auth/signin')
-      .send({ email: 'second@example.com', password: 'StrongP@ssw0rd!' })
-      .expect(200);
-    const send = (id: string, accessToken = token) =>
-      request(app.getHttpServer())
-        .post('/payments')
-        .auth(accessToken, { type: 'bearer' })
-        .send({ paymentId: id, movieId });
-    const [first, second] = await Promise.all([
-      send(paymentId),
-      send(randomUUID(), secondLogin.body.accessToken),
-    ]);
-    expect([first.status, second.status].sort()).toEqual([201, 201]);
-    const winner = paymentId;
-    const repeat = await send(winner);
-    expect(repeat.status).toBe(200);
-    expect(repeat.body.pixCode).toBe('pix-test');
-    expect(create).toHaveBeenCalledTimes(2);
-    expect(create).toHaveBeenCalledWith(winner, 1500);
-    await request(app.getHttpServer())
-      .get('/payments/' + winner)
-      .auth(token, { type: 'bearer' })
-      .expect(200);
+  it('creates only one charge for simultaneous requests and returns the same pending Pix', async () => {
+    const [first, second] = await Promise.all([rent(), rent()]);
+    expect([first.status, second.status].sort()).toEqual([200, 201]);
+    expect(first.body.id).toBe(second.body.id);
+    const repeat = await rent().expect(200);
+    expect(repeat.body).toMatchObject({
+      id: first.body.id,
+      rentalId: first.body.rentalId,
+      pixCode: 'pix-test',
+      amountCents: 1500,
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(first.body.id, 1500);
   });
 
-  it('keeps an uncertain payment pending and avoids another gateway call', async () => {
+  it('lets different users rent independently and protects their payments', async () => {
+    const first = await rent().expect(201);
+    const second = await rent(otherToken).expect(201);
+    expect(first.body.id).not.toBe(second.body.id);
+    await request(app.getHttpServer())
+      .get(`/payments/${first.body.id}`)
+      .auth(otherToken, { type: 'bearer' })
+      .expect(404);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps an uncertain charge identifiable and does not retry the gateway', async () => {
     create.mockRejectedValue(new Error('timeout'));
-    const paymentId = randomUUID();
-    const body = { paymentId, movieId: '00000000-0000-4000-8000-000000000002' };
-    const first = await request(app.getHttpServer())
-      .post('/payments')
-      .auth(token, { type: 'bearer' })
-      .send(body)
-      .expect(503);
-    expect(first.body.paymentId).toBe(paymentId);
-    const repeat = await request(app.getHttpServer())
-      .post('/payments')
-      .auth(token, { type: 'bearer' })
-      .send(body)
-      .expect(200);
-    expect(repeat.body.status).toBe('PENDING');
+    const first = await rent().expect(503);
+    const repeat = await rent().expect(200);
+    expect(repeat.body).toMatchObject({
+      id: first.body.paymentId,
+      status: 'PENDING',
+      pixCode: null,
+    });
     expect(create).toHaveBeenCalledTimes(1);
   });
-  it('releases a reservation after a definitive rejection', async () => {
+
+  it('allows a new charge after a definitive rejection', async () => {
     create.mockRejectedValueOnce(new PaymentRejectedError('invalid'));
-    const movieId = '00000000-0000-4000-8000-000000000002';
-    const paymentId = randomUUID();
-    await request(app.getHttpServer())
-      .post('/payments')
-      .auth(token, { type: 'bearer' })
-      .send({ movieId, paymentId })
-      .expect(502);
+    const failed = await rent().expect(502);
     expect(
-      (await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } }))
-        .status,
+      (
+        await prisma.payment.findUniqueOrThrow({
+          where: { id: failed.body.paymentId },
+        })
+      ).status,
     ).toBe('FAILED');
-    await request(app.getHttpServer())
-      .post('/payments')
-      .auth(token, { type: 'bearer' })
-      .send({ movieId, paymentId: randomUUID() })
-      .expect(201);
+    await rent().expect(201);
   });
 
-  it('rejects invalid requests and protects payments from other users', async () => {
-    const movieId = '00000000-0000-4000-8000-000000000002';
-    const paymentId = randomUUID();
+  it('blocks a paid rental until it expires', async () => {
+    const first = await rent().expect(201);
+    await prisma.payment.update({
+      where: { id: first.body.id },
+      data: {
+        status: 'PAID',
+        rental: {
+          update: {
+            startsAt: new Date(Date.now() - 1000),
+            endsAt: new Date(Date.now() + 100000),
+          },
+        },
+      },
+    });
+    await rent().expect(409);
+    await prisma.rental.update({
+      where: { id: first.body.rentalId },
+      data: {
+        startsAt: new Date(Date.now() - 200000),
+        endsAt: new Date(Date.now() - 100000),
+      },
+    });
+    await rent().expect(201);
+  });
+
+  it('rejects missing authentication, invalid and unknown movie IDs', async () => {
     await request(app.getHttpServer())
-      .post('/payments')
-      .send({ movieId, paymentId })
+      .post(`/movies/${movieId}/rent`)
       .expect(401);
     await request(app.getHttpServer())
-      .post('/payments')
+      .post('/movies/invalid/rent')
       .auth(token, { type: 'bearer' })
-      .send({ movieId, paymentId: 'invalid' })
       .expect(400);
     await request(app.getHttpServer())
+      .post(`/movies/${randomUUID()}/rent`)
+      .auth(token, { type: 'bearer' })
+      .expect(404);
+    await rent().send({ paymentId: randomUUID() }).expect(400);
+    await request(app.getHttpServer())
       .post('/payments')
       .auth(token, { type: 'bearer' })
-      .send({ movieId, paymentId })
-      .expect(201);
-    await request(app.getHttpServer())
-      .post('/auth/signup')
-      .send({
-        name: 'Other',
-        cpf: '10987654321',
-        email: 'other@example.com',
-        password: 'StrongP@ssw0rd!',
-      })
-      .expect(200);
-    const other = await request(app.getHttpServer())
-      .post('/auth/signin')
-      .send({ email: 'other@example.com', password: 'StrongP@ssw0rd!' })
-      .expect(200);
-    await request(app.getHttpServer())
-      .get('/payments/' + paymentId)
-      .auth(other.body.accessToken, { type: 'bearer' })
       .expect(404);
-    await request(app.getHttpServer())
-      .post('/payments')
-      .auth(other.body.accessToken, { type: 'bearer' })
-      .send({ movieId, paymentId })
-      .expect(409);
-  });
-  it('sends one charge for simultaneous repetitions of the same reference', async () => {
-    const body = {
-      movieId: '00000000-0000-4000-8000-000000000002',
-      paymentId: randomUUID(),
-    };
-    const send = () =>
-      request(app.getHttpServer())
-        .post('/payments')
-        .auth(token, { type: 'bearer' })
-        .send(body);
-    const responses = await Promise.all([send(), send()]);
-    expect(responses.map((response) => response.status).sort()).toEqual([
-      200, 201,
-    ]);
-    expect(create).toHaveBeenCalledTimes(1);
   });
 });

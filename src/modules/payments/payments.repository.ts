@@ -1,76 +1,58 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 
-import { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { applyPaymentNotification } from './payment-notification.persistence.js';
 import type { PaymentNotification } from './payment-notification.js';
-import type { CreatePaymentDto } from './dto/create-payment.dto.js';
+import { lockRental } from './rental-lock.js';
+
+export type RentalRequest = {
+  movieId: string;
+  userId: string;
+  amountCents: number;
+};
 
 @Injectable()
 export class PaymentsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async find(id: string, userId: string) {
+  find(id: string, userId: string) {
     return this.prisma.payment.findFirst({
       where: { id, rental: { userId } },
       include: { rental: true },
     });
   }
 
-  async reserve(input: CreatePaymentDto, userId: string) {
-    try {
-      return await this.prisma.$transaction((tx) =>
-        this.reserveInTransaction(tx, input, userId),
-      );
-    } catch (error) {
-      if (
-        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-        error.code !== 'P2002'
-      ) {
-        throw error;
-      }
-
-      const payment = await this.find(input.paymentId, userId);
-      if (payment && payment.rental.movieId === input.movieId) {
-        return { payment, created: false };
-      }
-      throw new ConflictException('Referência já utilizada');
-    }
+  reserve(input: RentalRequest) {
+    return this.prisma.$transaction(async (tx) => {
+      await lockRental(tx, input.userId, input.movieId);
+      return this.reserveInTransaction(tx, input);
+    });
   }
 
   private async reserveInTransaction(
     tx: Prisma.TransactionClient,
-    input: CreatePaymentDto,
-    userId: string,
+    input: RentalRequest,
   ) {
-    await tx.$queryRaw`SELECT id FROM "Movie" WHERE id = ${input.movieId}::uuid FOR UPDATE`;
-    const existing = await tx.payment.findUnique({
-      where: { id: input.paymentId },
-      include: { rental: true },
+    const owner = { userId: input.userId, movieId: input.movieId };
+    const active = await tx.rental.findFirst({
+      where: { ...owner, endsAt: { gt: new Date() } },
     });
+    if (active) throw new ConflictException('Filme já alugado pelo titular');
 
-    if (existing) {
-      if (
-        existing.rental.userId !== userId ||
-        existing.rental.movieId !== input.movieId
-      ) {
-        throw new ConflictException('Referência já utilizada');
-      }
-      return { payment: existing, created: false };
-    }
-
-    const movie = await tx.movie.findUnique({ where: { id: input.movieId } });
-    if (!movie) throw new NotFoundException('Filme não encontrado');
+    const pending = await tx.payment.findFirst({
+      where: { status: 'PENDING', rental: owner },
+      include: { rental: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (pending) return { payment: pending, created: false };
 
     const payment = await tx.payment.create({
       data: {
-        id: input.paymentId,
-        rental: { create: { movieId: input.movieId, userId } },
-        amountCents: movie.priceCents,
+        id: randomUUID(),
+        rental: { create: owner },
+        amountCents: input.amountCents,
         status: 'PENDING',
       },
       include: { rental: true },

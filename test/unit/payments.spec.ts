@@ -6,7 +6,7 @@ import type { StripeWebhookVerifier } from '../../src/modules/payments/stripe/st
 import { PaymentsService } from '../../src/modules/payments/payments.service.js';
 import type { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 
-const input = { paymentId: 'payment', movieId: 'movie' };
+const input = { userId: 'user', movieId: 'movie', amountCents: 1200 };
 const payment = {
   id: 'payment',
   rental: { movieId: 'movie', userId: 'user', startsAt: null, endsAt: null },
@@ -31,7 +31,7 @@ describe('payment creation failures', () => {
       stripe as unknown as StripePixClient,
       {} as StripeWebhookVerifier,
     );
-    await expect(service.create(input, 'user')).rejects.toMatchObject({
+    await expect(service.create(input)).rejects.toMatchObject({
       status: 502,
     });
     expect(repository.fail).toHaveBeenCalledWith('payment');
@@ -48,7 +48,7 @@ describe('payment creation failures', () => {
       stripe as unknown as StripePixClient,
       {} as StripeWebhookVerifier,
     );
-    await expect(service.create(input, 'user')).rejects.toMatchObject({
+    await expect(service.create(input)).rejects.toMatchObject({
       status: 503,
     });
     expect(repository.fail).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('Stripe integration', () => {
       } as unknown as StripeWebhookVerifier,
     );
 
-    await service.create(input, 'user');
+    await service.create(input);
     await service.handleWebhook(Buffer.from('payload'), {
       'test-signature': 'signature',
     });

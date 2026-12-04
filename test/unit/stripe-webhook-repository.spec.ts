@@ -14,6 +14,7 @@ const notification = {
 const pending = {
   id: 'id',
   rentalId: 'rental',
+  rental: { userId: 'user', movieId: 'movie' },
   amountCents: 1200,
   gatewayTradeNo: null,
   status: 'PENDING',

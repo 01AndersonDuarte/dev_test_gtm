@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 
 import type { Payment } from '../../generated/prisma/client.js';
-import type { CreatePaymentDto } from './dto/create-payment.dto.js';
+import type { RentalRequest } from './payments.repository.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { PaymentRejectedError } from './payment-notification.js';
 import type { WebhookHeaders } from './payment-notification.js';
@@ -23,15 +23,15 @@ export class PaymentsService {
     private readonly webhook: StripeWebhookVerifier,
   ) {}
 
-  async create(input: CreatePaymentDto, userId: string) {
-    const result = await this.payments.reserve(input, userId);
+  async create(input: RentalRequest) {
+    const result = await this.payments.reserve(input);
 
     if (result.created) {
       await this.createCharge(result.payment);
     }
 
     return {
-      payment: await this.get(input.paymentId, userId),
+      payment: await this.get(result.payment.id, input.userId),
       created: result.created,
     };
   }
@@ -43,12 +43,22 @@ export class PaymentsService {
     }
 
     const {
+      rentalId,
       amountCents,
       status,
       pixCode,
       rental: { movieId, startsAt, endsAt },
     } = payment;
-    return { id, movieId, amountCents, status, pixCode, startsAt, endsAt };
+    return {
+      id,
+      rentalId,
+      movieId,
+      amountCents,
+      status,
+      pixCode,
+      startsAt,
+      endsAt,
+    };
   }
 
   async handleWebhook(body: Buffer | undefined, headers: WebhookHeaders) {

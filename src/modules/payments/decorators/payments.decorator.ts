@@ -5,7 +5,7 @@ import { PaymentResponseDto } from '../dto/payment-response.dto.js';
 
 export function ApiCreatePayment() {
   return applyDecorators(
-    ApiOperation({ summary: 'Reserva um filme e cria cobrança Pix de teste' }),
+    ApiOperation({ summary: 'Aluga um filme e cria cobrança Pix de teste' }),
     ApiResponse({
       status: 201,
       description: 'Cobrança criada',
@@ -21,7 +21,7 @@ export function ApiCreatePayment() {
     ApiResponse({ status: 404, description: 'Filme não encontrado' }),
     ApiResponse({
       status: 409,
-      description: 'Filme indisponível ou referência já utilizada',
+      description: 'Filme já alugado pelo titular',
     }),
     ApiResponse({
       status: 502,

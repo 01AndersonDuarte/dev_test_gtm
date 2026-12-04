@@ -1,25 +1,21 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
-import { Prisma } from '../../src/generated/prisma/client.js';
 import { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 import type { PrismaService } from '../../src/prisma/prisma.service.js';
 
-const input = { paymentId: 'id', movieId: 'movie' };
+const input = { movieId: 'movie', userId: 'user', amountCents: 1200 };
 const payment = {
-  id: 'id',
+  id: 'payment',
   rental: { movieId: 'movie', userId: 'user' },
   amountCents: 1200,
 };
 
-function setup(
-  existing: unknown = null,
-  movies = [{ id: 'movie', priceCents: 1200 }],
-) {
+function setup(active: unknown = null, pending: unknown = null) {
   const tx = {
     $queryRaw: vi.fn(),
-    movie: { findUnique: vi.fn().mockResolvedValue(movies[0] ?? null) },
+    rental: { findFirst: vi.fn().mockResolvedValue(active) },
     payment: {
-      findUnique: vi.fn().mockResolvedValue(existing),
+      findFirst: vi.fn().mockResolvedValue(pending),
       create: vi.fn().mockResolvedValue(payment),
     },
   };
@@ -32,75 +28,41 @@ function setup(
   };
   return {
     repo: new PaymentsRepository(prisma as unknown as PrismaService),
-    prisma,
     tx,
+    prisma,
   };
 }
 
 describe('payment reservations', () => {
-  it('reserves catalog price and retrieves a payment by owner', async () => {
+  it('creates a payment using the catalog price and retrieves it by owner', async () => {
     const { repo, tx, prisma } = setup();
-    expect(await repo.reserve(input, 'user')).toEqual({
-      payment,
-      created: true,
-    });
+    expect(await repo.reserve(input)).toEqual({ payment, created: true });
     expect(tx.payment.create).toHaveBeenCalledWith({
       data: {
-        id: 'id',
+        id: expect.any(String),
         rental: { create: { movieId: 'movie', userId: 'user' } },
         amountCents: 1200,
         status: 'PENDING',
       },
       include: { rental: true },
     });
-    await repo.find('id', 'user');
+    await repo.find('payment', 'user');
     expect(prisma.payment.findFirst).toHaveBeenCalledWith({
-      where: { id: 'id', rental: { userId: 'user' } },
+      where: { id: 'payment', rental: { userId: 'user' } },
       include: { rental: true },
     });
-    await repo.saveGateway('id', 'pi', 'pix');
-    await repo.fail('id');
+    await repo.saveGateway('payment', 'pi', 'pix');
+    await repo.fail('payment');
     expect(prisma.payment.updateMany).toHaveBeenCalledTimes(2);
   });
 
-  it('reuses only the same owner and movie', async () => {
-    expect(await setup(payment).repo.reserve(input, 'user')).toEqual({
+  it('reuses the pending payment and rejects an active rental', async () => {
+    expect(await setup(null, payment).repo.reserve(input)).toEqual({
       payment,
       created: false,
     });
     await expect(
-      setup(payment).repo.reserve(input, 'other'),
+      setup({ id: 'active' }).repo.reserve(input),
     ).rejects.toMatchObject({ status: 409 });
-    await expect(
-      setup({
-        ...payment,
-        rental: { ...payment.rental, movieId: 'other' },
-      }).repo.reserve(input, 'user'),
-    ).rejects.toMatchObject({ status: 409 });
-  });
-
-  it('rejects missing movies', async () => {
-    await expect(
-      setup(null, []).repo.reserve(input, 'user'),
-    ).rejects.toMatchObject({ status: 404 });
-  });
-
-  it('resolves unique-key races without revealing other owners', async () => {
-    const { repo, prisma } = setup();
-    const error = new Prisma.PrismaClientKnownRequestError('duplicate', {
-      code: 'P2002',
-      clientVersion: '7',
-    });
-    prisma.$transaction.mockRejectedValue(error);
-    expect(await repo.reserve(input, 'user')).toEqual({
-      payment,
-      created: false,
-    });
-    prisma.payment.findFirst.mockResolvedValue(null);
-    await expect(repo.reserve(input, 'user')).rejects.toMatchObject({
-      status: 409,
-    });
-    prisma.$transaction.mockRejectedValue(new Error('database'));
-    await expect(repo.reserve(input, 'user')).rejects.toThrow('database');
   });
 });
