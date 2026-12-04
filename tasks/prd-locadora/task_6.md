@@ -39,4 +39,4 @@ CA-01 a CA-06, CA-09 no [PRD](prd.md).
 
 ## Arquivos relevantes
 
-src/modules/movies/, src/modules/payments/, src/modules/payment-gateway/, test/.
+src/modules/movies/, src/modules/payments/, test/.

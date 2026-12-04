@@ -2,21 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
-import { PaymentRejectedError } from '../contracts/payment-gateway.js';
-import type {
-  PaymentGateway,
-  WebhookHeaders,
-} from '../contracts/payment-gateway.js';
-import { StripeWebhookVerifier } from './stripe-webhook.verifier.js';
+import { PaymentRejectedError } from '../payment-notification.js';
 
 @Injectable()
-export class StripePixClient implements PaymentGateway {
+export class StripePixClient {
   private readonly stripe: Stripe;
 
-  constructor(
-    config: ConfigService,
-    private readonly webhook: StripeWebhookVerifier,
-  ) {
+  constructor(config: ConfigService) {
     const key = config.getOrThrow<string>('STRIPE_SECRET_KEY');
     if (!key.startsWith('sk_test_')) {
       throw new Error('STRIPE_SECRET_KEY deve ser uma chave de teste');
@@ -59,10 +51,6 @@ export class StripePixClient implements PaymentGateway {
       throw new PaymentRejectedError('Cobrança recusada');
     }
     throw error;
-  }
-
-  parseWebhook(body: Buffer | undefined, headers: WebhookHeaders) {
-    return this.webhook.parse(body, headers);
   }
 
   private validateIntent(

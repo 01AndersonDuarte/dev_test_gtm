@@ -5,9 +5,9 @@ import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
-import { StripePixClient } from '../../src/modules/payment-gateway/stripe/stripe-pix.client.js';
+import { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
 import { vi } from 'vitest';
-import { PaymentRejectedError } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
+import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
 
 describe('payments', () => {
   let app: INestApplication;

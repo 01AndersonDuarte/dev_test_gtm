@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { describe, expect, it } from 'vitest';
 
-import { StripeWebhookVerifier } from '../../src/modules/payment-gateway/stripe/stripe-webhook.verifier.js';
+import { StripeWebhookVerifier } from '../../src/modules/payments/stripe/stripe-webhook.verifier.js';
 
 const secret = 'whsec_unit';
 const paymentId = '10000000-0000-4000-8000-000000000001';

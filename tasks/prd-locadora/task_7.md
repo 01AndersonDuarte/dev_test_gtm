@@ -38,4 +38,4 @@ CA-02, CA-04, CA-05, CA-06 no [PRD](prd.md).
 
 ## Arquivos relevantes
 
-src/modules/payments/, src/modules/payment-gateway/, prisma/, test/.
+src/modules/payments/, prisma/, test/.

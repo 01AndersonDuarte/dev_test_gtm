@@ -2,9 +2,8 @@ import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
-import { PaymentRejectedError } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
-import type { StripeWebhookVerifier } from '../../src/modules/payment-gateway/stripe/stripe-webhook.verifier.js';
-import { StripePixClient } from '../../src/modules/payment-gateway/stripe/stripe-pix.client.js';
+import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
+import { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
 
 describe('Stripe Pix client', () => {
   it('requires a test key', () => {

@@ -10,7 +10,7 @@ A jornada de aluguel começa em Movies e usa Payments para cobrar o titular. Ren
 
 - AuthModule e UsersModule reproduzem os módulos de `dev_test_cobuccio`, incluindo serviços, repositório, DTOs e tipos. O guard usa AuthService e UsersService; o módulo protegido deve importar ambos. O webhook tem autenticação própria.
 - MoviesController recebe o ID do filme e o titular autenticado. MoviesService consulta o título e seu preço por ID e inicia ou recupera o aluguel. O catálogo dispensa contagem de ocupações.
-- PaymentsService gera cobranças para o aluguel, consulta e lista pagamentos do titular e aplica confirmações. Movies usa Payments. Remover a dependência inversa de PaymentsRepository em MoviesRepository. O módulo payment-gateway mantém SDK, assinatura e tradução de eventos da Stripe atrás de PaymentGateway.
+- PaymentsService gera cobranças para o aluguel, consulta e lista pagamentos do titular e aplica confirmações. Movies usa Payments. Remover a dependência inversa de PaymentsRepository em MoviesRepository. Payments integra diretamente com a Stripe para criar cobranças, validar assinaturas e traduzir notificações.
 - AppModule compõe os módulos. No bootstrap, habilitar rawBody, ValidationPipe global com whitelist, transform e rejeição de campos extras para entradas do cliente. O webhook aceita campos adicionais do evento simulado após verificar a assinatura. Swagger UI em /docs e contrato em /docs-json. [OpenAPI do NestJS](https://docs.nestjs.com/openapi/introduction)
 
 ## Design de implementação

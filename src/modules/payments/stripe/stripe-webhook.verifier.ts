@@ -6,7 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
-import type { WebhookHeaders } from '../contracts/payment-gateway.js';
+import type { WebhookHeaders } from '../payment-notification.js';
 import { readPixNotification } from './stripe-webhook.validation.js';
 
 @Injectable()

@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
-import { PaymentRejectedError } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
-import type { PaymentGateway } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
+import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
+import type { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
+import type { StripeWebhookVerifier } from '../../src/modules/payments/stripe/stripe-webhook.verifier.js';
 import { PaymentsService } from '../../src/modules/payments/payments.service.js';
 import type { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 
@@ -27,7 +28,8 @@ describe('payment creation failures', () => {
     };
     const service = new PaymentsService(
       repository as unknown as PaymentsRepository,
-      stripe as unknown as PaymentGateway,
+      stripe as unknown as StripePixClient,
+      {} as StripeWebhookVerifier,
     );
     await expect(service.create(input, 'user')).rejects.toMatchObject({
       status: 502,
@@ -43,7 +45,8 @@ describe('payment creation failures', () => {
     const stripe = { create: vi.fn().mockRejectedValue(new Error('timeout')) };
     const service = new PaymentsService(
       repository as unknown as PaymentsRepository,
-      stripe as unknown as PaymentGateway,
+      stripe as unknown as StripePixClient,
+      {} as StripeWebhookVerifier,
     );
     await expect(service.create(input, 'user')).rejects.toMatchObject({
       status: 503,
@@ -52,8 +55,8 @@ describe('payment creation failures', () => {
   });
 });
 
-describe('provider substitution', () => {
-  it('uses the same contract for a replacement gateway and its notification', async () => {
+describe('Stripe integration', () => {
+  it('creates a charge and applies the verified notification', async () => {
     const notification = {
       paymentId: 'payment',
       gatewayId: 'external-id',
@@ -67,16 +70,18 @@ describe('provider substitution', () => {
       find: vi.fn().mockResolvedValue(payment),
       applyNotification: vi.fn(),
     };
-    const gateway: PaymentGateway = {
+    const gateway = {
       create: vi.fn().mockResolvedValue({
         gatewayTradeNo: 'external-id',
         pixCode: 'test-pix',
       }),
-      parseWebhook: vi.fn().mockReturnValue(notification),
     };
     const service = new PaymentsService(
       repository as unknown as PaymentsRepository,
-      gateway,
+      gateway as unknown as StripePixClient,
+      {
+        parse: vi.fn().mockReturnValue(notification),
+      } as unknown as StripeWebhookVerifier,
     );
 
     await service.create(input, 'user');

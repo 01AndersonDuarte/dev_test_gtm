@@ -2,7 +2,6 @@ import {
   BadGatewayException,
   HttpStatus,
   Injectable,
-  Inject,
   HttpException,
   NotFoundException,
   ServiceUnavailableException,
@@ -11,20 +10,17 @@ import {
 import type { Payment } from '../../generated/prisma/client.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 import { PaymentsRepository } from './payments.repository.js';
-import {
-  PAYMENT_GATEWAY,
-  PaymentRejectedError,
-} from '../payment-gateway/contracts/payment-gateway.js';
-import type {
-  PaymentGateway,
-  WebhookHeaders,
-} from '../payment-gateway/contracts/payment-gateway.js';
+import { PaymentRejectedError } from './payment-notification.js';
+import type { WebhookHeaders } from './payment-notification.js';
+import { StripePixClient } from './stripe/stripe-pix.client.js';
+import { StripeWebhookVerifier } from './stripe/stripe-webhook.verifier.js';
 
 @Injectable()
 export class PaymentsService {
   constructor(
     private readonly payments: PaymentsRepository,
-    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly gateway: StripePixClient,
+    private readonly webhook: StripeWebhookVerifier,
   ) {}
 
   async create(input: CreatePaymentDto, userId: string) {
@@ -56,7 +52,7 @@ export class PaymentsService {
   }
 
   async handleWebhook(body: Buffer | undefined, headers: WebhookHeaders) {
-    const notification = this.gateway.parseWebhook(body, headers);
+    const notification = this.webhook.parse(body, headers);
     if (!notification) {
       return;
     }

@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import type { Payment, Prisma } from '../../generated/prisma/client.js';
-import type { PaymentNotification } from '../payment-gateway/contracts/payment-gateway.js';
+import type { PaymentNotification } from './payment-notification.js';
 
 const RENTAL_DURATION_MS = 72 * 60 * 60 * 1000;
 
