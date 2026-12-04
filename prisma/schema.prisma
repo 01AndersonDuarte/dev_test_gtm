@@ -15,7 +15,6 @@ model User {
   email       String   @unique
   cpf         String   @unique
   password    String
-  wallets     Wallet?
   payments    Payment[]
 
   @@map("users")
@@ -51,15 +50,4 @@ model Payment {
 
   @@index([movieId, status, endsAt])
   @@index([userId, createdAt, id])
-}
-
-model Wallet {
-  id        String   @id @default(uuid()) @db.Uuid
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  balance   Int      @db.Integer @default(0)
-  userId    String   @unique @db.Uuid
-  user      User     @relation(fields: [userId], references: [id])
-
-  @@map("wallets")
 }

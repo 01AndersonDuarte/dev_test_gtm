@@ -2,7 +2,7 @@
 
 ## Resumo
 
-Implementar o [PRD](prd.md) na API NestJS existente. Usar User e Wallet conforme `dev_test_cobuccio`, além de Movie e Payment para a locadora. Cada linha de pagamento representa também a reserva e, após confirmação, o aluguel. O catálogo calcula a disponibilidade a partir dessas linhas.
+Implementar o [PRD](prd.md) na API NestJS existente. Usar User conforme `dev_test_cobuccio`, além de Movie e Payment para a locadora. Cada linha de pagamento representa também a reserva e, após confirmação, o aluguel. O catálogo calcula a disponibilidade a partir dessas linhas.
 
 ## Arquitetura do sistema
 
@@ -27,9 +27,9 @@ Implementar o [PRD](prd.md) na API NestJS existente. Usar User e Wallet conforme
 
 ### Modelos de dados
 
-#### User e Wallet
+#### User
 
-Reproduzir `User` e `Wallet` de `dev_test_cobuccio`: `users` tem UUID, `createdAt`, `updatedAt`, `name`, `email` único, `cpf` único e `password` com hash bcrypt; `wallets` tem UUID, timestamps, saldo e `userId` único. O cadastro cria a carteira com saldo zero junto com o usuário. A carteira existe para preservar o fluxo de referência e não participa dos pagamentos da locadora.
+A tabela `users` tem UUID, `createdAt`, `updatedAt`, `name`, `email` único, `cpf` único e `password` com hash bcrypt.
 
 Esta alteração substitui o comportamento de duplicidade descrito em CA-08 do PRD: a resposta pública é 200 tanto para conta nova quanto para e-mail ou CPF já cadastrado.
 
@@ -103,7 +103,7 @@ Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros c
 | E2E-01 | Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas | CA-01 a CA-06 |
 | E2E-02 | Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README | CA-07 |
 | TU-04 | Credenciais. Validar senha forte, verificação de senha, assinatura e expiração do token | CA-08 |
-| TI-05 | Contas. Cadastro cria usuário e carteira, duplicidade retorna 200, hash persistido difere da senha e login devolve JWT válido | CA-08 |
+| TI-05 | Contas. Cadastro cria usuário, duplicidade retorna 200, hash persistido difere da senha e login devolve JWT válido | CA-08 |
 | TI-06 | Autorização e histórico. Cruzar duas contas, filtros combinados, lista vazia e tentativas de consultar ou reutilizar ID alheio | CA-09 |
 | TI-07 | Logs JSON no modo de produção. Conferir correlação e ausência de valores sensíveis sentinela no sucesso e no erro | CA-11 |
 | E2E-03 | Autenticar duas contas via HTTP, criar cobrança e verificar histórico isolado e rejeição de token inválido | CA-08, CA-09 |

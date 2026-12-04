@@ -24,7 +24,6 @@ describe('movie catalog and persistence', () => {
 
   afterAll(async () => {
     await prisma.payment.deleteMany();
-    await prisma.wallet.deleteMany();
     await prisma.user.deleteMany();
     await app.close();
   });

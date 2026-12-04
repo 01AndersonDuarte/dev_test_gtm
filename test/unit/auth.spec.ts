@@ -139,7 +139,7 @@ describe('user reference flow', () => {
     expect(repository.createUser).toHaveBeenCalledOnce();
   });
 
-  it('passes user operations and wallet creation to Prisma', async () => {
+  it('passes user operations to Prisma', async () => {
     const prisma = { user: { create: vi.fn(), findUnique: vi.fn() } };
     const repository = new UsersRepository(prisma as unknown as PrismaService);
     const service = new UsersService(repository);
@@ -147,7 +147,7 @@ describe('user reference flow', () => {
 
     await repository.createUser(input);
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { ...input, wallets: { create: { balance: 0 } } },
+      data: input,
     });
     await service.findUserByEmail(input.email);
     expect(prisma.user.findUnique).toHaveBeenLastCalledWith({

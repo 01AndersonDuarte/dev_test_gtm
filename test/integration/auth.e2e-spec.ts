@@ -37,7 +37,6 @@ describe('reference authentication HTTP and persistence', () => {
   });
 
   beforeEach(async () => {
-    await prisma.wallet.deleteMany();
     await prisma.user.deleteMany();
   });
 
@@ -45,7 +44,7 @@ describe('reference authentication HTTP and persistence', () => {
     await app.close();
   });
 
-  it('creates a user and a zero-balance wallet, handles duplicates and signs in', async () => {
+  it('creates a user, handles duplicates and signs in', async () => {
     await request(app.getHttpServer())
       .post('/auth/signup')
       .send(user)
@@ -54,10 +53,9 @@ describe('reference authentication HTTP and persistence', () => {
       .post('/auth/signup')
       .send(user)
       .expect(200);
-    const accounts = await prisma.user.findMany({ include: { wallets: true } });
+    const accounts = await prisma.user.findMany();
 
     expect(accounts).toHaveLength(1);
-    expect(accounts[0].wallets?.balance).toBe(0);
     expect(accounts[0].password).not.toBe(user.password);
     expect(await bcrypt.compare(user.password, accounts[0].password)).toBe(
       true,

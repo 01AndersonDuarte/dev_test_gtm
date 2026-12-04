@@ -10,12 +10,7 @@ export class UsersRepository {
 
   async createUser(userInput: CreateUserInput): Promise<User> {
     return await this.prisma.user.create({
-      data: {
-        ...userInput,
-        wallets: {
-          create: { balance: 0 },
-        },
-      },
+      data: userInput,
     });
   }
 
