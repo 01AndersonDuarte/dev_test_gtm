@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 
 import { ApiStripeWebhook } from './decorators/stripe-webhook.decorator.js';
-import { PaymentsService } from './payments.service.js';
+import { PaymentsService } from '../../payments/payments.service.js';
 
 @ApiTags('webhooks')
 @Controller('webhooks/stripe')

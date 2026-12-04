@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
-import { PaymentRejectedError } from '../../src/modules/payments/contracts/payment-gateway.js';
-import type { PaymentGateway } from '../../src/modules/payments/contracts/payment-gateway.js';
+import { PaymentRejectedError } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
+import type { PaymentGateway } from '../../src/modules/payment-gateway/contracts/payment-gateway.js';
 import { PaymentsService } from '../../src/modules/payments/payments.service.js';
 import type { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 
@@ -69,12 +69,10 @@ describe('provider substitution', () => {
       applyNotification: vi.fn(),
     };
     const gateway: PaymentGateway = {
-      create: vi
-        .fn()
-        .mockResolvedValue({
-          gatewayTradeNo: 'external-id',
-          pixCode: 'test-pix',
-        }),
+      create: vi.fn().mockResolvedValue({
+        gatewayTradeNo: 'external-id',
+        pixCode: 'test-pix',
+      }),
       parseWebhook: vi.fn().mockReturnValue(notification),
     };
     const service = new PaymentsService(

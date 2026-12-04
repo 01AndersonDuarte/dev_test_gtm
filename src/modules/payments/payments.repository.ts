@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { MoviesRepository } from '../movies/movies.repository.js';
 import { findAvailableMovie } from './payment-availability.js';
 import { applyPaymentNotification } from './payment-notification.persistence.js';
-import type { PaymentNotification } from './contracts/payment-gateway.js';
+import type { PaymentNotification } from '../payment-gateway/contracts/payment-gateway.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 
 @Injectable()

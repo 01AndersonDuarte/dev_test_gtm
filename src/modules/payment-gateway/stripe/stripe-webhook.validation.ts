@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import type Stripe from 'stripe';
 
-import type { PaymentNotification } from './contracts/payment-gateway.js';
+import type { PaymentNotification } from '../contracts/payment-gateway.js';
 
 const SUCCESS_EVENT = 'payment_intent.succeeded';
 const PAYMENT_EVENTS = [

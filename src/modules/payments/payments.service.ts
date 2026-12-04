@@ -14,11 +14,11 @@ import { PaymentsRepository } from './payments.repository.js';
 import {
   PAYMENT_GATEWAY,
   PaymentRejectedError,
-} from './contracts/payment-gateway.js';
+} from '../payment-gateway/contracts/payment-gateway.js';
 import type {
   PaymentGateway,
   WebhookHeaders,
-} from './contracts/payment-gateway.js';
+} from '../payment-gateway/contracts/payment-gateway.js';
 
 @Injectable()
 export class PaymentsService {

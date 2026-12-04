@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
-import { PaymentRejectedError } from './contracts/payment-gateway.js';
+import { PaymentRejectedError } from '../contracts/payment-gateway.js';
 import type {
   PaymentGateway,
   WebhookHeaders,
-} from './contracts/payment-gateway.js';
+} from '../contracts/payment-gateway.js';
 import { StripeWebhookVerifier } from './stripe-webhook.verifier.js';
 
 @Injectable()
