@@ -32,9 +32,9 @@ Defina os modelos em `prisma/schema.prisma` e crie migrações com `npm run pris
 
 ## Pagamentos de teste
 
-A locadora usará Pix no sandbox da Stripe. A criação da cobrança e o recebimento do webhook estão previstos nas tarefas 3 e 4. Para preparar o ambiente, habilite Pix no sandbox e configure `STRIPE_SECRET_KEY` no `.env` com a chave secreta de teste (`sk_test_…`). [Guia de Pix da Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
+A locadora usará Pix no sandbox da Stripe. A criação da cobrança está disponível em POST /payments. O recebimento do webhook está previsto na tarefa 4. Para preparar o ambiente, habilite Pix no sandbox e configure `STRIPE_SECRET_KEY` no `.env` com a chave secreta de teste (`sk_test_…`). [Guia de Pix da Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
 
-Quando o endpoint estiver implementado, autentique a Stripe CLI no mesmo sandbox e encaminhe os eventos para a API local com o comando abaixo. Para a API no Docker Compose, use a porta `5000`.
+Quando o webhook estiver implementado, autentique a Stripe CLI no mesmo sandbox e encaminhe os eventos para a API local com o comando abaixo. Para a API no Docker Compose, use a porta `5000`.
 
 ```bash
 stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled --forward-to localhost:3000/webhooks/stripe

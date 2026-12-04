@@ -42,6 +42,7 @@ model Payment {
   status         PaymentStatus
   gatewayTradeNo String?       @unique
   checkoutUrl    String?
+  pixCode        String?
   createdAt      DateTime      @default(now())
   startsAt       DateTime?
   endsAt         DateTime?

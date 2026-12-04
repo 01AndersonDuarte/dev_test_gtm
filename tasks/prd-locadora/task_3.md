@@ -18,9 +18,9 @@ RF2, RF3
 
 ## Subtarefas
 
-- [ ] 3.1 Validar DTOs e variáveis de ambiente. Configurar a chave secreta do sandbox da Stripe, migrar o campo de código Pix e validar a criação de uma cobrança simulada no sandbox da Stripe.
-- [ ] 3.2 Implementar POST /payments autenticado, com reserva atômica, preço do catálogo e referência reutilizável. Tratar rejeição definitiva e resposta incerta.
-- [ ] 3.3 Expor GET /payments/{id} restrito ao titular autenticado, documentar os contratos e testar concorrência, repetição e falhas. Cobrir o preço em TU-01 e completar a duração na tarefa 4.
+- [x] 3.1 Validar DTOs e variáveis de ambiente. Configurar a chave secreta do sandbox da Stripe, migrar o campo de código Pix e validar a criação de uma cobrança simulada no sandbox da Stripe.
+- [x] 3.2 Implementar POST /payments autenticado, com reserva atômica, preço do catálogo e referência reutilizável. Tratar rejeição definitiva e resposta incerta.
+- [x] 3.3 Expor GET /payments/{id} restrito ao titular autenticado, documentar os contratos e testar concorrência, repetição e falhas. Cobrir o preço em TU-01 e completar a duração na tarefa 4.
 
 ## Detalhes de implementação
 
@@ -34,13 +34,13 @@ CA-02, CA-03, CA-05, CA-06 no [PRD](prd.md).
 
 ### Testes de unidade
 
-- [ ] TU-01 — Preço e duração. Enviar o valor em centavos inteiros e somar exatamente 72 horas em UTC
-- [ ] TU-02 — Resposta da criação do Pix. Distinguir sucesso, rejeição e resultado incerto
+- [x] TU-01 (preço; duração será testada na tarefa 4) — Preço e duração. Enviar o valor em centavos inteiros e somar exatamente 72 horas em UTC
+- [x] TU-02 — Resposta da criação do Pix. Distinguir sucesso, rejeição e resultado incerto
 
 ### Testes de integração
 
-- [ ] TI-02 — Concorrência e reenvio. Última cópia, repetição do mesmo ID e conflito com outro corpo preservam unicidade e estoque
-- [ ] TI-03 — Falhas de criação do Pix. Recusa libera estoque, timeout mantém reserva consultável, repetição não dispara nova chamada
+- [x] TI-02 — Concorrência e reenvio. Última cópia, repetição do mesmo ID e conflito com outro corpo preservam unicidade e estoque
+- [x] TI-03 — Falhas de criação do Pix. Recusa libera estoque, timeout mantém reserva consultável, repetição não dispara nova chamada
 
 ## Arquivos relevantes
 
