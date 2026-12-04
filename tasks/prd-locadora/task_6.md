@@ -1,51 +1,42 @@
-# Tarefa 6.0 — Logs, Docker, Swagger e deploy de testes
+# Tarefa 6.0 — Aluguel pelo ID do filme e reuso do Pix
 
 ## Visão geral
 
-Depende da tarefa 5. Publicar /docs e /docs-json com schemas, parâmetros, respostas e exemplos para todas as rotas, incluindo health e webhook.
+Depende da tarefa 5.
 
 ### Conformidade com skills
 
-Aplicar executar-task. Revisar o conjunto com executar-review e executar-qa.
+Aplicar executar-task.
 
-### Conformidade com o AGENTS.md e as rules
+### Conformidade com as regras do projeto
 
-Aplicam-se as cinco regras examinadas na [TechSpec](techspec.md). AGENTS.md ausente. Manter commits pequenos com os testes do incremento.
+Seguir as rules em .agents/rules/ descritas na [TechSpec](techspec.md).
 
 ## Requisitos
 
-RF5, RF8
+RF1, RF2, RF3, RF6
 
 ## Subtarefas
 
-- [ ] 6.1 Publicar /docs e /docs-json com schemas, parâmetros, respostas e exemplos para todas as rotas, incluindo health e webhook.
-- [ ] 6.2 Configurar o limite de cobertura e executar npm run lint, npm run build, npm test, npm run test:cov e npm run test:e2e. Executar o fluxo do Swagger no sandbox da Stripe com evento da cobrança criada.
-- [ ] 6.3 Validar o README em clone limpo. Documentar objetivo, arquitetura, gateway, variáveis, banco, portas, execução, Swagger, testes, reconciliação e uso e revisão da IA. Registrar resultados sem dados sensíveis.
-- [ ] 6.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
-
-- [ ] 6.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
-- [ ] 6.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
-- [ ] 6.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
+- [ ] 6.1 Substituir POST /payments por POST /movies/{id}/rent. Movies identifica o titular, consulta o filme e seu preço e solicita a cobrança a Payments.
+- [ ] 6.2 Gerar rentalId e paymentId no backend. Coordenar o primeiro pedido e os reenvios simultâneos por titular e filme. Devolver o Pix existente enquanto pendente, inclusive depois de uma resposta perdida.
+- [ ] 6.3 Impedir nova cobrança durante o período ativo. Preservar a referência após timeout e permitir aluguéis independentes por clientes distintos. Documentar no Swagger o pedido com corpo vazio.
 
 ## Detalhes de implementação
 
-Consultar “Abordagem de testes” na [TechSpec](techspec.md).
+Consultar os modelos, contratos e testes na [TechSpec](techspec.md).
 
 ## Critérios de aceitação relacionados
 
-CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07, CA-10, CA-11 no [PRD](prd.md).
+CA-01 a CA-06, CA-09 no [PRD](prd.md).
 
 ## Testes da tarefa
 
-### Testes de integração
-
-- [ ] TI-07 — Logs JSON no modo de produção. Conferir correlação e ausência de valores sensíveis sentinela no sucesso e no erro
-
-### Testes de ponta a ponta
-
-- [ ] E2E-01 — Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas
-- [ ] E2E-02 — Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README
+- [ ] TU-01 — Preço do catálogo em centavos.
+- [ ] TU-02 — Criação, recusa e resultado incerto do Pix.
+- [ ] TI-02 — Reenvios e concorrência por titular e filme.
+- [ ] TI-03 — Pix pendente, recusa e timeout.
 
 ## Arquivos relevantes
 
-src/main.ts, src/modules/, test/integration/, vitest.config.ts, README.md, .env.example.
+src/modules/movies/, src/modules/payments/, src/modules/payment-gateway/, test/.

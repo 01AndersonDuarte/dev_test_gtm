@@ -2,15 +2,15 @@
 
 ## Resumo
 
-Implementar o [PRD](prd.md) na API NestJS existente. Usar User conforme `dev_test_cobuccio`, além de Movie e Payment para a locadora. Cada linha de pagamento representa também a reserva e, após confirmação, o aluguel. O catálogo calcula a disponibilidade a partir dessas linhas.
+A jornada de aluguel começa em Movies e usa Payments para cobrar o titular. Rental registra o vínculo entre cliente e filme e o período de acesso. Cada tentativa de pagamento pertence a um aluguel.
 
 ## Arquitetura do sistema
 
 ### Visão dos componentes
 
 - AuthModule e UsersModule reproduzem os módulos de `dev_test_cobuccio`, incluindo serviços, repositório, DTOs e tipos. O guard usa AuthService e UsersService; o módulo protegido deve importar ambos. O webhook tem autenticação própria.
-- MoviesModule lista os filmes por meio de MoviesController e MoviesRepository. Compartilhar a consulta de ocupação com o fluxo de reserva, passando o cliente Prisma da transação.
-- PaymentsModule reúne PaymentsController, PaymentsService e PaymentsRepository. StripePixClient cria o Pix simulado. O controller de webhook recebe o corpo original e encaminha a confirmação ao mesmo módulo.
+- MoviesController recebe o ID do filme e o titular autenticado. MoviesService consulta o título e seu preço por ID e inicia ou recupera o aluguel. O catálogo dispensa contagem de ocupações.
+- PaymentsService gera cobranças para o aluguel, consulta e lista pagamentos do titular e aplica confirmações. Movies usa Payments. Remover a dependência inversa de PaymentsRepository em MoviesRepository. O módulo payment-gateway mantém SDK, assinatura e tradução de eventos da Stripe atrás de PaymentGateway.
 - AppModule compõe os módulos. No bootstrap, habilitar rawBody, ValidationPipe global com whitelist, transform e rejeição de campos extras para entradas do cliente. O webhook aceita campos adicionais do evento simulado após verificar a assinatura. Swagger UI em /docs e contrato em /docs-json. [OpenAPI do NestJS](https://docs.nestjs.com/openapi/introduction)
 
 ## Design de implementação
@@ -19,8 +19,8 @@ Implementar o [PRD](prd.md) na API NestJS existente. Usar User conforme `dev_tes
 
 | Operação | Entrada | Saída |
 |---|---|---|
-| listMovies | instante UTC | filmes com disponibilidade |
-| createPayment | paymentId, movieId, userId autenticado | pagamento público |
+| listMovies | — | títulos e preços do catálogo |
+| rentMovie | movieId da rota, titular do token | aluguel e cobrança com referência gerada no servidor, valor e Pix |
 | getPayment | paymentId, userId autenticado | pagamento público |
 | listPayments | userId autenticado, filtros opcionais | Payment[] |
 | applyNotification | corpo original, assinatura | confirmação de recebimento |
@@ -39,30 +39,37 @@ O login usa e-mail e senha, responde erro 401 genérico para credenciais inváli
 
 #### Movie
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| id, title | UUID, texto | chave primária e título |
-| priceCents, totalCopies | inteiros | preço positivo em centavos de BRL e quantidade positiva |
-| availableCopies | inteiro calculado | total menos pagamentos pendentes e aluguéis pagos com endsAt maior que o instante da consulta |
+| Campo | Regra |
+|---|---|
+| id, title | UUID e título do filme |
+| priceCents | Preço positivo em centavos de BRL |
 
-Exemplo público: `{"id":"00000000-0000-4000-8000-000000000001","title":"Maré Alta","priceCents":1200,"totalCopies":2,"availableCopies":2}`. Inserir dois filmes com IDs fixos pela migração inicial. Um deles terá uma única cópia para demonstrar concorrência.
+Exemplo de catálogo: `[{"id":"00000000-0000-4000-8000-000000000001","title":"Maré Alta","priceCents":1200}]`.
+
+#### Rental
+
+| Campo | Regra |
+|---|---|
+| id | Referência do aluguel gerada pelo backend |
+| movieId, userId | Filme escolhido e titular autenticado |
+| startsAt, endsAt | Nulos até a primeira confirmação válida. O fim ocorre 72 horas após o início |
 
 #### Payment
 
-| Campo | Tipo | Regra |
-|---|---|---|
-| id | UUID v4 | referência criada pelo consumidor e chave primária |
-| movieId, userId | UUID FKs | filme e titular obtido exclusivamente do token |
-| amountCents | inteiro | cópia do preço no momento da reserva |
-| status | enum | PENDING, PAID ou FAILED |
-| gatewayTradeNo, pixCode | texto opcional | identificador único do provedor e código Pix simulado |
-| createdAt, startsAt, endsAt | instantes UTC | criação obrigatória, datas do aluguel preenchidas juntas somente em PAID |
+| Campo | Regra |
+|---|---|
+| id | UUID da tentativa gerado pelo backend |
+| rentalId | Referência a Rental. Um aluguel pode ter múltiplas tentativas |
+| amountCents | Valor da cobrança em centavos |
+| status | PENDING, PAID ou FAILED |
+| gatewayTradeNo, pixCode | Identificador externo único e código Pix quando disponível |
+| createdAt | Instante de criação |
 
-Exemplo de consulta: `{"id":"10000000-0000-4000-8000-000000000001","movieId":"00000000-0000-4000-8000-000000000001","amountCents":1200,"status":"PAID","pixCode":null,"startsAt":"2026-12-04T12:00:00Z","endsAt":"2026-12-07T12:00:00Z"}`. Expor somente esses campos. Em PENDING as datas são nulas. Em FAILED as datas e o código são nulos. Pagamento pago conserva suas datas após o prazo.
+Na migração, vincular cada pagamento existente a um aluguel do seu filme e titular, preservando os IDs de pagamento, referências externas, valores, situações e datas históricas. Remover a quantidade de cópias do modelo e o cálculo de disponibilidade da API. Consultas recuperam o filme, o titular e o prazo pela relação com Rental.
 
 #### Erro HTTP
 
-Usar o envelope de exceções Nest com statusCode, message (texto ou lista de validações) e error quando fornecido. Exemplo: `{"statusCode":409,"message":"Filme indisponível","error":"Conflict"}`. Falha do gateway após registrar a operação também informa paymentId para consulta. Nunca repassar payload bruto.
+Usar o envelope de exceções Nest com statusCode, message (texto ou lista de validações) e error quando fornecido. Exemplo: `{"statusCode":409,"message":"Filme já alugado pelo titular","error":"Conflict"}`. Falha do gateway após registrar a operação também informa paymentId para consulta. Nunca repassar payload bruto.
 
 ### Endpoints da API
 
@@ -72,22 +79,22 @@ Usar o envelope de exceções Nest com statusCode, message (texto ou lista de va
 | POST /auth/signin | email e password | 200 {accessToken}, 400 entrada inválida, 401 credenciais inválidas |
 | GET /payments | Bearer e filtros opcionais status (PENDING, PAID, FAILED) e movieId (UUID v4) | 200 Payment[] ordenado por createdAt desc, id desc, inclusive [], 400 filtro inválido, 401 token ausente ou inválido |
 | GET /movies | Sem parâmetros | 200 lista de Movie, inclusive [] em base vazia |
-| POST /payments | Bearer e JSON com paymentId e movieId UUID v4, por exemplo `{"paymentId":"10000000-0000-4000-8000-000000000001","movieId":"00000000-0000-4000-8000-000000000001"}` | 201 pagamento criado com código Pix simulado, 200 repetição idêntica, 400 corpo inválido, 401 token ausente ou inválido, 404 filme ausente, 409 indisponibilidade ou ID reutilizado com outros dados, 502 recusa técnica definitiva, 503 resultado incerto |
+| POST /movies/{id}/rent | Bearer e ID do filme no caminho. Corpo vazio. | 201 ao criar, 200 ao recuperar o Pix pendente, 400 ID inválido, 401 sem autenticação, 404 filme ausente, 502 recusa definitiva, 503 resultado incerto. Aluguel ativo impede nova cobrança. |
 | GET /payments/{id} | Bearer e UUID v4 da operação | 200 Payment, 400 UUID inválido, 401 token ausente ou inválido, 404 inexistente ou de outro titular |
 | POST /webhooks/stripe | JSON e header Stripe-Signature segundo o contrato abaixo | 200 texto success após persistir ou reconhecer repetição, 400 payload inválido, 401 assinatura inválida, 404 referência ausente, 409 divergência de identidade, valor ou moeda, 503 falha temporária de persistência |
 | GET /health | Sem parâmetros | 200 banco conectado, 503 banco indisponível, conforme controller existente |
 
-Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros cumulativamente. Reuso de paymentId por outro titular em POST recebe 409 genérico, sem expor a operação. O webhook continua exigindo somente a assinatura da Stripe. Configurar Bearer no Swagger UI apenas nas operações protegidas. Documentar no OpenAPI parâmetros, header, corpos, campos opcionais, exemplos concretos de sucesso e de cada erro. No exemplo de webhook indicar como produzir uma notificação de sandbox válida para a demonstração.
+Consultar e listar cobranças restringindo pelo titular de Rental no banco. Aplicar os filtros cumulativamente. Documentar a autenticação Bearer nas operações protegidas e a assinatura própria no webhook.
 
 ## Pontos de integração
 
-**Criação.** Na tarefa 3, adicionar o campo opcional pixCode e adaptar a constraint de FAILED. Usar o SDK da Stripe com chave de sandbox e rejeitar chaves de produção. Criar e confirmar um PaymentIntent Pix com amount em centavos inteiros, currency=brl, dados fictícios do pagador e metadata.paymentId. Usar o paymentId como chave de idempotência. Validar livemode=false, referência, valor e moeda. Gravar o ID do PaymentIntent em gatewayTradeNo e, quando disponível, next_action.pix_display_qr_code.data em pixCode. [Pix na Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
+**Criação.** O backend gera o paymentId e o utiliza em metadata e como chave de idempotência na Stripe. O adaptador cria e confirma o Pix em BRL com o preço em centavos, valida valor, moeda e ambiente de teste e devolve o identificador externo e o código Pix.
 
-**Reserva.** Em transação curta, bloquear a linha do filme para atualização, verificar se a operação já existe, contar ocupações e inserir PENDING. A unicidade de paymentId também protege pedidos simultâneos com filmes diferentes. Em conflito de unicidade, reler e comparar filme e cliente. Só a requisição que inseriu a linha chama o gateway, após o commit. Uma repetição idêntica devolve o estado atual, inclusive enquanto o código Pix ainda é nulo. Gravar a resposta sem sobrescrever um estado terminal que o webhook já tenha aplicado.
+**Repetição e concorrência.** Coordenar pedidos do mesmo titular e filme no banco, inclusive quando ainda não existir Rental. Persistir o aluguel e a tentativa antes da chamada externa. Apenas o pedido que criou a tentativa chama o gateway. Se a criação ainda estiver em andamento, consultar a mesma tentativa; quando o código estiver disponível, devolver o mesmo Pix. Clientes diferentes podem iniciar aluguéis independentes.
 
-**Falhas.** Recusa definitiva encerra a reserva como FAILED. Timeout, 5xx ou resposta ilegível mantêm PENDING. Conferir o PaymentIntent no sandbox por ID ou pela referência em metadata e reprocessar o evento correspondente para reconciliar a reserva. Evitar uma segunda criação automática.
+**Falhas.** Uma recusa definitiva encerra a tentativa como FAILED. Timeout ou resposta incerta preservam sua referência para reconciliação. Enquanto a tentativa estiver pendente, inclusive após um timeout, toda repetição usa o mesmo paymentId. Se o código ainda não estiver disponível, o cliente pode consultar a tentativa existente.
 
-**Notificação.** Receber eventos snapshot em POST /webhooks/stripe. Verificar Stripe-Signature sobre os bytes originais com o SDK e STRIPE_WEBHOOK_SECRET. Exigir livemode=false. Nos eventos de Pix da locadora, conferir metadata.paymentId, ID do PaymentIntent, valor em centavos e moeda. Se o evento chegar primeiro, associar o ID do provedor apenas se vazio ou coincidente. Atualizar somente PENDING. payment_intent.succeeded com valor recebido integral ativa PAID por 72 horas. payment_intent.payment_failed (inclusive expiração do Pix) e payment_intent.canceled liberam a reserva. Reconhecer repetições e ignorar eventos fora do escopo. [Webhooks da Stripe](https://docs.stripe.com/webhooks)
+**Notificação.** Receber eventos snapshot em POST /webhooks/stripe. Verificar Stripe-Signature sobre os bytes originais com o SDK e STRIPE_WEBHOOK_SECRET. Exigir livemode=false. Nos eventos de Pix da locadora, conferir metadata.paymentId, ID do PaymentIntent, valor em centavos e moeda. Se o evento chegar primeiro, associar o ID do provedor apenas se vazio ou coincidente. Atualizar somente PENDING. payment_intent.succeeded com valor recebido integral marca a cobrança PAID e ativa Rental por 72 horas na mesma transação. payment_intent.payment_failed (inclusive expiração do Pix) e payment_intent.canceled encerram a tentativa como FAILED. Reconhecer repetições e ignorar eventos fora do escopo. [Webhooks da Stripe](https://docs.stripe.com/webhooks)
 
 ## Abordagem de testes
 
@@ -96,10 +103,10 @@ Consultar e listar sempre com userId no predicado do banco. Aplicar os filtros c
 | TU-01 | Preço e duração. Enviar o valor em centavos inteiros e somar exatamente 72 horas em UTC | CA-02, CA-04 |
 | TU-02 | Resposta da criação do Pix. Distinguir sucesso, rejeição e resultado incerto | CA-02, CA-05 |
 | TU-03 | Autenticidade e integridade. Rejeitar corpo alterado, header inválido e divergências do pagamento | CA-06 |
-| TI-01 | Catálogo inicial. Conferir dados da migração, catálogo vazio e disponibilidade no limite exato de endsAt | CA-01, CA-04 |
-| TI-02 | Concorrência e reenvio. Última cópia, repetição do mesmo ID e conflito com outro corpo preservam unicidade e estoque | CA-02, CA-03 |
-| TI-03 | Falhas de criação do Pix. Recusa libera estoque, timeout mantém reserva consultável, repetição não dispara nova chamada | CA-05 |
-| TI-04 | Webhook. Sucesso antecipado, duplicado, fora de ordem, expiração, cancelamento e recusa preservam transições e disponibilidade | CA-04, CA-05, CA-06 |
+| TI-01 | Conferir títulos e preços, catálogo vazio e migração dos dados existentes | CA-01, CA-04 |
+| TI-02 | Criar via filme sem ID de pagamento no corpo. Repetições simultâneas do titular geram um único Pix. Clientes diferentes obtêm aluguéis independentes. Aluguel ativo impede nova cobrança | CA-01 a CA-04 |
+| TI-03 | Repetir pedido pendente recupera o mesmo Pix. Recusa e timeout preservam o estado esperado | CA-03, CA-05 |
+| TI-04 | Webhook. Sucesso antecipado, duplicado, fora de ordem, expiração, cancelamento e recusa preservam o estado da cobrança e as datas do aluguel | CA-04, CA-05, CA-06 |
 | E2E-01 | Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas | CA-01 a CA-06 |
 | E2E-02 | Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README | CA-07 |
 | TU-04 | Credenciais. Validar senha forte, verificação de senha, assinatura e expiração do token | CA-08 |
@@ -127,15 +134,15 @@ Em aceite operacional (CA-10), subir o Compose em volume vazio, reiniciar preser
 ### Ordem de construção
 
 1. Cadastro, login e autorização por titular.
-2. Catálogo e migração de filmes e pagamentos.
-3. Reserva, criação do Pix e consulta de pagamento.
-4. Notificação assinada, confirmação e liberação.
+2. Catálogo digital e migração para Rental.
+3. Aluguel por filme, geração de Pix e repetição do pedido.
+4. Confirmação assinada e atualização do período do aluguel.
 5. Histórico pessoal e filtros.
 6. Logs, Docker Compose, Swagger, deploy de testes e verificação da entrega.
 
 ### Dependências técnicas
 
-Node 24, PostgreSQL 17 e Docker Compose. Para a chamada externa da tarefa 3, configurar STRIPE_SECRET_KEY com chave de teste do sandbox. Na tarefa 4, configurar separadamente STRIPE_WEBHOOK_SECRET com o segredo do endpoint de teste.
+Node 24, PostgreSQL 17 e Docker Compose. O sandbox requer STRIPE_SECRET_KEY para cobranças e STRIPE_WEBHOOK_SECRET para o endpoint de eventos.
 
 ## Monitoramento e observabilidade
 
@@ -147,7 +154,7 @@ Para validar JSON no deploy de testes, executar a imagem com `NODE_ENV=productio
 
 ### Principais decisões
 
-A reserva começa antes de gerar a cobrança para impedir que duas pessoas paguem pela última cópia. O estoque deriva de reservas e prazos persistidos, dispensando contador mutável ou job de devolução. Um único perfil de cliente e a propriedade do pagamento bastam para autorização.
+A unidade de concorrência para iniciar um aluguel é o par titular e filme. Para confirmar um pagamento, proteger a atualização das datas contra eventos repetidos ou atrasados.
 
 ### Ambiente de testes
 

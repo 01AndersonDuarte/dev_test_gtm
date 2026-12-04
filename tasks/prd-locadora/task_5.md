@@ -1,4 +1,4 @@
-# Tarefa 5.0 — Histórico pessoal e filtros
+# Tarefa 5.0 — Catálogo digital e migração para Rental
 
 ## Visão geral
 
@@ -8,33 +8,32 @@ Depende da tarefa 4.
 
 Aplicar executar-task.
 
-### Conformidade com o AGENTS.md e as rules
+### Conformidade com as regras do projeto
 
-Seguir as regras de módulos NestJS, DTOs e testes registradas na [TechSpec](techspec.md).
+Seguir as rules em .agents/rules/ descritas na [TechSpec](techspec.md).
 
 ## Requisitos
 
-RF3, RF6, RF7
+RF1, RF3, RF4
 
 ## Subtarefas
 
-- [ ] 5.1 Listar pagamentos do titular com filtros opcionais por movieId e status e ordem estável.
-- [ ] 5.2 Documentar filtros, lista vazia e erros no Swagger. Verificar que o ID de outro cliente nunca revela a cobrança.
-- [ ] 5.3 Executar a jornada de duas contas e conferir as consultas por ID e por filtros.
+- [ ] 5.1 Migrar os dados existentes para Rental com vínculos ao filme e ao titular. Preservar as referências externas e internas das cobranças e o início e fim de aluguéis já pagos.
+- [ ] 5.2 Relacionar Payment a Rental por rentalId. Ajustar consultas, fixtures e migrar dados antes de retirar campos antigos.
+- [ ] 5.3 Remover quantidade de cópias, contagem de ocupação e decisão por disponibilidade do catálogo. Validar a migração com registros pendentes, pagos e falhos.
 
 ## Detalhes de implementação
 
-Consultar os modelos, contratos de acesso e casos de teste na [TechSpec](techspec.md).
+Consultar os modelos, contratos e testes na [TechSpec](techspec.md).
 
 ## Critérios de aceitação relacionados
 
-CA-08, CA-09 no [PRD](prd.md).
+CA-01, CA-04 no [PRD](prd.md).
 
 ## Testes da tarefa
 
-- [ ] TI-06 — Autorização e histórico. Cruzar duas contas, filtros combinados, lista vazia e tentativas de consultar ou reutilizar ID alheio
-- [ ] E2E-03 — Autenticar duas contas via HTTP, criar cobrança e verificar histórico isolado e rejeição de token inválido
+- [ ] TI-01 — Catálogo digital e preservação dos dados na migração.
 
 ## Arquivos relevantes
 
-src/modules/payments/, test/.
+prisma/, src/modules/movies/, src/modules/payments/, test/integration/.
