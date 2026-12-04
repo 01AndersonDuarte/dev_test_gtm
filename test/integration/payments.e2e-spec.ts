@@ -7,7 +7,7 @@ import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { StripePixClient } from '../../src/modules/payments/stripe-pix.client.js';
 import { vi } from 'vitest';
-import Stripe from 'stripe';
+import { PaymentRejectedError } from '../../src/modules/payments/contracts/payment-gateway.js';
 
 describe('payments', () => {
   let app: INestApplication;
@@ -114,12 +114,7 @@ describe('payments', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
   it('releases a reservation after a definitive rejection', async () => {
-    create.mockRejectedValueOnce(
-      new Stripe.errors.StripeInvalidRequestError({
-        type: 'invalid_request_error',
-        message: 'invalid',
-      }),
-    );
+    create.mockRejectedValueOnce(new PaymentRejectedError('invalid'));
     const movieId = '00000000-0000-4000-8000-000000000002';
     const paymentId = randomUUID();
     await request(app.getHttpServer())

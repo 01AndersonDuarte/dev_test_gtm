@@ -1,12 +1,11 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MoviesRepository } from '../movies/movies.repository.js';
+import { findAvailableMovie } from './payment-availability.js';
+import { applyPaymentNotification } from './payment-notification.persistence.js';
+import type { PaymentNotification } from './contracts/payment-gateway.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 
 @Injectable()
@@ -58,7 +57,7 @@ export class PaymentsRepository {
       return { payment: existing, created: false };
     }
 
-    const movie = await this.findAvailableMovie(tx, input.movieId);
+    const movie = await findAvailableMovie(this.movies, tx, input.movieId);
 
     const payment = await tx.payment.create({
       data: {
@@ -72,21 +71,10 @@ export class PaymentsRepository {
     return { payment, created: true };
   }
 
-  private async findAvailableMovie(
-    tx: Prisma.TransactionClient,
-    movieId: string,
-  ) {
-    const movie = (await this.movies.listMovies(new Date(), tx)).find(
-      (item) => item.id === movieId,
+  async applyNotification(notification: PaymentNotification) {
+    await this.prisma.$transaction((tx) =>
+      applyPaymentNotification(tx, notification),
     );
-    if (!movie) {
-      throw new NotFoundException('Filme não encontrado');
-    }
-    if (movie.availableCopies <= 0) {
-      throw new ConflictException('Filme indisponível');
-    }
-
-    return movie;
   }
 
   async saveGateway(id: string, gatewayTradeNo: string, pixCode: string) {

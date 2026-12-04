@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import type Stripe from 'stripe';
 
-import type { PixNotification } from './stripe-webhook.repository.js';
+import type { PaymentNotification } from './contracts/payment-gateway.js';
 
 const SUCCESS_EVENT = 'payment_intent.succeeded';
 const PAYMENT_EVENTS = [
@@ -38,7 +38,7 @@ function getPaymentIntent(event: Stripe.Event): Stripe.PaymentIntent {
 
 export function readPixNotification(
   event: Stripe.Event,
-): PixNotification | null {
+): PaymentNotification | null {
   if (event.livemode !== false) {
     throw new BadRequestException('Evento fora do sandbox');
   }

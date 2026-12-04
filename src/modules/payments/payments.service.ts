@@ -2,21 +2,29 @@ import {
   BadGatewayException,
   HttpStatus,
   Injectable,
+  Inject,
+  HttpException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import Stripe from 'stripe';
 
 import type { Payment } from '../../generated/prisma/client.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 import { PaymentsRepository } from './payments.repository.js';
-import { StripePixClient } from './stripe-pix.client.js';
+import {
+  PAYMENT_GATEWAY,
+  PaymentRejectedError,
+} from './contracts/payment-gateway.js';
+import type {
+  PaymentGateway,
+  WebhookHeaders,
+} from './contracts/payment-gateway.js';
 
 @Injectable()
 export class PaymentsService {
   constructor(
     private readonly payments: PaymentsRepository,
-    private readonly stripe: StripePixClient,
+    @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
   ) {}
 
   async create(input: CreatePaymentDto, userId: string) {
@@ -42,9 +50,28 @@ export class PaymentsService {
     return { id, movieId, amountCents, status, pixCode, startsAt, endsAt };
   }
 
+  async handleWebhook(body: Buffer | undefined, headers: WebhookHeaders) {
+    const notification = this.gateway.parseWebhook(body, headers);
+    if (!notification) {
+      return;
+    }
+
+    try {
+      await this.payments.applyNotification(notification);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Falha ao processar evento');
+    }
+  }
+
   private async createCharge(payment: Payment) {
     try {
-      const gateway = await this.stripe.create(payment.id, payment.amountCents);
+      const gateway = await this.gateway.create(
+        payment.id,
+        payment.amountCents,
+      );
       await this.payments.saveGateway(
         payment.id,
         gateway.gatewayTradeNo,
@@ -59,10 +86,7 @@ export class PaymentsService {
     paymentId: string,
     error: unknown,
   ): Promise<never> {
-    if (
-      error instanceof Stripe.errors.StripeInvalidRequestError ||
-      error instanceof Stripe.errors.StripeCardError
-    ) {
+    if (error instanceof PaymentRejectedError) {
       await this.payments.fail(paymentId);
       throw new BadGatewayException({
         statusCode: HttpStatus.BAD_GATEWAY,

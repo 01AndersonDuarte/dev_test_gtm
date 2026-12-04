@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 
-import { StripeWebhookRepository } from '../../src/modules/payments/stripe-webhook.repository.js';
-import type { PrismaService } from '../../src/prisma/prisma.service.js';
+import { applyPaymentNotification } from '../../src/modules/payments/payment-notification.persistence.js';
+import type { Prisma } from '../../src/generated/prisma/client.js';
 
 const notification = {
   paymentId: 'id',
@@ -28,11 +28,14 @@ function setup(payment: unknown = pending) {
       update: vi.fn(),
     },
   };
-  const prisma = {
-    $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
-  };
   return {
-    repository: new StripeWebhookRepository(prisma as unknown as PrismaService),
+    repository: {
+      apply: (event: typeof notification) =>
+        applyPaymentNotification(
+          tx as unknown as Prisma.TransactionClient,
+          event,
+        ),
+    },
     tx,
   };
 }

@@ -2,11 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
+import { PaymentRejectedError } from './contracts/payment-gateway.js';
+import type {
+  PaymentGateway,
+  WebhookHeaders,
+} from './contracts/payment-gateway.js';
+import { StripeWebhookVerifier } from './stripe-webhook.verifier.js';
+
 @Injectable()
-export class StripePixClient {
+export class StripePixClient implements PaymentGateway {
   private readonly stripe: Stripe;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly webhook: StripeWebhookVerifier,
+  ) {
     const key = config.getOrThrow<string>('STRIPE_SECRET_KEY');
     if (!key.startsWith('sk_test_')) {
       throw new Error('STRIPE_SECRET_KEY deve ser uma chave de teste');
@@ -16,25 +26,43 @@ export class StripePixClient {
   }
 
   async create(id: string, amount: number) {
-    const intent = await this.stripe.paymentIntents.create(
-      {
-        amount,
-        currency: 'brl',
-        allowed_payment_method_types: ['pix'],
-        confirm: true,
-        payment_method_data: {
-          type: 'pix',
-          billing_details: {
-            name: 'Cliente Teste',
-            email: 'cliente@example.com',
-            tax_id: '00000000000',
+    try {
+      const intent = await this.stripe.paymentIntents.create(
+        {
+          amount,
+          currency: 'brl',
+          allowed_payment_method_types: ['pix'],
+          confirm: true,
+          payment_method_data: {
+            type: 'pix',
+            billing_details: {
+              name: 'Cliente Teste',
+              email: 'cliente@example.com',
+              tax_id: '00000000000',
+            },
           },
+          metadata: { paymentId: id },
         },
-        metadata: { paymentId: id },
-      },
-      { idempotencyKey: id },
-    );
-    return this.validateIntent(intent, id, amount);
+        { idempotencyKey: id },
+      );
+      return this.validateIntent(intent, id, amount);
+    } catch (error) {
+      this.throwGatewayError(error);
+    }
+  }
+
+  private throwGatewayError(error: unknown): never {
+    if (
+      error instanceof Stripe.errors.StripeInvalidRequestError ||
+      error instanceof Stripe.errors.StripeCardError
+    ) {
+      throw new PaymentRejectedError('Cobrança recusada');
+    }
+    throw error;
+  }
+
+  parseWebhook(body: Buffer | undefined, headers: WebhookHeaders) {
+    return this.webhook.parse(body, headers);
   }
 
   private validateIntent(

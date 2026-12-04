@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
-import Stripe from 'stripe';
+import { PaymentRejectedError } from '../../src/modules/payments/contracts/payment-gateway.js';
+import type { PaymentGateway } from '../../src/modules/payments/contracts/payment-gateway.js';
 import { PaymentsService } from '../../src/modules/payments/payments.service.js';
 import type { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
-import type { StripePixClient } from '../../src/modules/payments/stripe-pix.client.js';
 
 const input = { paymentId: 'payment', movieId: 'movie' };
 const payment = {
@@ -24,18 +24,11 @@ describe('payment creation failures', () => {
       fail: vi.fn(),
     };
     const stripe = {
-      create: vi
-        .fn()
-        .mockRejectedValue(
-          new Stripe.errors.StripeInvalidRequestError({
-            message: 'invalid',
-            type: 'invalid_request_error',
-          }),
-        ),
+      create: vi.fn().mockRejectedValue(new PaymentRejectedError('invalid')),
     };
     const service = new PaymentsService(
       repository as unknown as PaymentsRepository,
-      stripe as unknown as StripePixClient,
+      stripe as unknown as PaymentGateway,
     );
     await expect(service.create(input, 'user')).rejects.toMatchObject({
       status: 502,
@@ -51,11 +44,55 @@ describe('payment creation failures', () => {
     const stripe = { create: vi.fn().mockRejectedValue(new Error('timeout')) };
     const service = new PaymentsService(
       repository as unknown as PaymentsRepository,
-      stripe as unknown as StripePixClient,
+      stripe as unknown as PaymentGateway,
     );
     await expect(service.create(input, 'user')).rejects.toMatchObject({
       status: 503,
     });
     expect(repository.fail).not.toHaveBeenCalled();
+  });
+});
+
+describe('provider substitution', () => {
+  it('uses the same contract for a replacement gateway and its notification', async () => {
+    const notification = {
+      paymentId: 'payment',
+      gatewayId: 'external-id',
+      amount: 1200,
+      currency: 'brl',
+      paid: true,
+    };
+    const repository = {
+      reserve: vi.fn().mockResolvedValue({ payment, created: true }),
+      saveGateway: vi.fn(),
+      find: vi.fn().mockResolvedValue(payment),
+      applyNotification: vi.fn(),
+    };
+    const gateway: PaymentGateway = {
+      create: vi
+        .fn()
+        .mockResolvedValue({
+          gatewayTradeNo: 'external-id',
+          pixCode: 'test-pix',
+        }),
+      parseWebhook: vi.fn().mockReturnValue(notification),
+    };
+    const service = new PaymentsService(
+      repository as unknown as PaymentsRepository,
+      gateway,
+    );
+
+    await service.create(input, 'user');
+    await service.handleWebhook(Buffer.from('payload'), {
+      'test-signature': 'signature',
+    });
+
+    expect(gateway.create).toHaveBeenCalledWith('payment', 1200);
+    expect(repository.saveGateway).toHaveBeenCalledWith(
+      'payment',
+      'external-id',
+      'test-pix',
+    );
+    expect(repository.applyNotification).toHaveBeenCalledWith(notification);
   });
 });

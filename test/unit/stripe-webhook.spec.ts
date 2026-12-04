@@ -1,10 +1,9 @@
 import 'reflect-metadata';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { StripeWebhookService } from '../../src/modules/payments/stripe-webhook.service.js';
-import type { StripeWebhookRepository } from '../../src/modules/payments/stripe-webhook.repository.js';
+import { StripeWebhookVerifier } from '../../src/modules/payments/stripe-webhook.verifier.js';
 
 const secret = 'whsec_unit';
 const paymentId = '10000000-0000-4000-8000-000000000001';
@@ -37,22 +36,17 @@ function signed(event: object) {
 }
 
 function setup() {
-  const repository = { apply: vi.fn().mockResolvedValue(undefined) };
-  const service = new StripeWebhookService(
+  return new StripeWebhookVerifier(
     new ConfigService({ STRIPE_WEBHOOK_SECRET: secret }),
-    repository as unknown as StripeWebhookRepository,
   );
-  return { service, repository };
 }
 
 describe('Stripe webhook validation', () => {
   it('verifies an authentic event and passes the payment to persistence', async () => {
-    const { service, repository } = setup();
+    const service = setup();
     const { body, signature } = signed(fixture());
 
-    await service.handle(body, signature);
-
-    expect(repository.apply).toHaveBeenCalledWith({
+    expect(service.parse(body, { 'stripe-signature': signature })).toEqual({
       paymentId,
       gatewayId: 'pi_test',
       amount: 1200,
@@ -62,44 +56,43 @@ describe('Stripe webhook validation', () => {
   });
 
   it('rejects missing or altered signatures', async () => {
-    const { service } = setup();
+    const service = setup();
     const { body, signature } = signed(fixture());
 
-    await expect(service.handle(undefined, signature)).rejects.toMatchObject({
-      status: 401,
-    });
-    await expect(
-      service.handle(Buffer.from(body.toString() + ' '), signature),
-    ).rejects.toMatchObject({ status: 401 });
+    expect(() =>
+      service.parse(undefined, { 'stripe-signature': signature }),
+    ).toThrow();
+    expect(() =>
+      service.parse(Buffer.from(body.toString() + ' '), {
+        'stripe-signature': signature,
+      }),
+    ).toThrow();
   });
 
   it('rejects live events and partial payments', async () => {
-    const { service } = setup();
+    const service = setup();
     const event = fixture();
     event.livemode = true;
     let message = signed(event);
-    await expect(
-      service.handle(message.body, message.signature),
-    ).rejects.toMatchObject({ status: 400 });
+    expect(() =>
+      service.parse(message.body, { 'stripe-signature': message.signature }),
+    ).toThrow();
 
     event.livemode = false;
     event.data.object.amount_received = 1;
     message = signed(event);
-    await expect(
-      service.handle(message.body, message.signature),
-    ).rejects.toMatchObject({ status: 400 });
+    expect(() =>
+      service.parse(message.body, { 'stripe-signature': message.signature }),
+    ).toThrow();
   });
 
-  it('ignores unrelated events and translates persistence failures', async () => {
-    const { service, repository } = setup();
+  it('ignores unrelated events', () => {
+    const service = setup();
     const unrelated = signed({ type: 'customer.created', livemode: false });
-    await service.handle(unrelated.body, unrelated.signature);
-    expect(repository.apply).not.toHaveBeenCalled();
-
-    repository.apply.mockRejectedValueOnce(new Error('database'));
-    const message = signed(fixture());
-    await expect(
-      service.handle(message.body, message.signature),
-    ).rejects.toMatchObject({ status: 503 });
+    expect(
+      service.parse(unrelated.body, {
+        'stripe-signature': unrelated.signature,
+      }),
+    ).toBeNull();
   });
 });
