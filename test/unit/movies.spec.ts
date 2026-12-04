@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MoviesController } from '../../src/modules/movies/movies.controller.js';
 import { MoviesRepository } from '../../src/modules/movies/movies.repository.js';
+import { MoviesService } from '../../src/modules/movies/movies.service.js';
 import type { PrismaService } from '../../src/prisma/prisma.service.js';
 
 describe('movie catalog', () => {
@@ -44,9 +45,10 @@ describe('movie catalog', () => {
     const now = new Date('2026-12-03T12:00:00Z');
     vi.setSystemTime(now);
     const listMovies = vi.fn().mockResolvedValue([]);
-    const controller = new MoviesController({
+    const service = new MoviesService({
       listMovies,
     } as unknown as MoviesRepository);
+    const controller = new MoviesController(service);
 
     expect(await controller.listMovies()).toEqual([]);
     expect(listMovies).toHaveBeenCalledWith(now);
