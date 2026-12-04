@@ -12,6 +12,7 @@ export async function setup() {
   const url = container.getConnectionUri();
   process.env.DATABASE_URL = url;
   process.env.STRIPE_SECRET_KEY = 'sk_test_integration';
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_integration';
 
   execSync('npx prisma migrate deploy --config prisma7.config.ts', {
     env: process.env,

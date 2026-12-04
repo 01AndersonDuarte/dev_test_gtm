@@ -32,12 +32,12 @@ Defina os modelos em `prisma/schema.prisma` e crie migrações com `npm run pris
 
 ## Pagamentos de teste
 
-A locadora usará Pix no sandbox da Stripe. A criação da cobrança está disponível em POST /payments. O recebimento do webhook está previsto na tarefa 4. Para preparar o ambiente, habilite Pix no sandbox e configure `STRIPE_SECRET_KEY` no `.env` com a chave secreta de teste (`sk_test_…`). [Guia de Pix da Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
+A locadora usará Pix no sandbox da Stripe. A cobrança é criada em POST /payments e o webhook POST /webhooks/stripe atualiza o estado do pagamento e o período de aluguel. Para preparar o ambiente, habilite Pix no sandbox e configure `STRIPE_SECRET_KEY` no `.env` com a chave secreta de teste (`sk_test_…`). [Guia de Pix da Stripe](https://docs.stripe.com/payments/pix/accept-a-payment?payment-ui=direct-api)
 
-Quando o webhook estiver implementado, autentique a Stripe CLI no mesmo sandbox e encaminhe os eventos para a API local com o comando abaixo. Para a API no Docker Compose, use a porta `5000`.
+Autentique a Stripe CLI no mesmo sandbox e encaminhe os eventos para a API local com o comando abaixo. Para a API no Docker Compose, use a porta `5000`.
 
 ```bash
 stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled --forward-to localhost:3000/webhooks/stripe
 ```
 
-Configure `STRIPE_WEBHOOK_SECRET` com o segredo `whsec_…` exibido pela CLI e reinicie a API. Para a aplicação hospedada, use o segredo do endpoint HTTPS cadastrado no sandbox. [Webhooks da Stripe](https://docs.stripe.com/webhooks)
+Configure `STRIPE_WEBHOOK_SECRET` com o segredo `whsec_…` exibido pela CLI e reinicie a API. Crie a cobrança autenticada pelo Swagger. A Stripe simula o pagamento com o e-mail de teste usado pelo projeto em cerca de três minutos. Consulte GET /payments/{id} para verificar PAID e as datas do aluguel. Para reprocessar um evento perdido, use a opção de reenvio no Dashboard do mesmo sandbox. Para a aplicação hospedada, use o segredo do endpoint HTTPS cadastrado no sandbox. [Webhooks da Stripe](https://docs.stripe.com/webhooks)

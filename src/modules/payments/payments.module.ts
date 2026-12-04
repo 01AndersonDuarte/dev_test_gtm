@@ -8,9 +8,19 @@ import { PaymentsRepository } from './payments.repository.js';
 import { PaymentsService } from './payments.service.js';
 import { StripePixClient } from './stripe-pix.client.js';
 
+import { StripeWebhookController } from './stripe-webhook.controller.js';
+import { StripeWebhookService } from './stripe-webhook.service.js';
+import { StripeWebhookRepository } from './stripe-webhook.repository.js';
+
 @Module({
   imports: [PrismaModule, AuthModule, UsersModule, MoviesModule],
-  controllers: [PaymentsController],
-  providers: [PaymentsRepository, PaymentsService, StripePixClient],
+  controllers: [PaymentsController, StripeWebhookController],
+  providers: [
+    PaymentsRepository,
+    PaymentsService,
+    StripePixClient,
+    StripeWebhookService,
+    StripeWebhookRepository,
+  ],
 })
 export class PaymentsModule {}

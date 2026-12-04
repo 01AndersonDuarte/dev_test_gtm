@@ -1,11 +1,14 @@
 import {
   BadGatewayException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import Stripe from 'stripe';
-import { CreatePaymentDto } from './dto/create-payment.dto.js';
+
+import type { Payment } from '../../generated/prisma/client.js';
+import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { StripePixClient } from './stripe-pix.client.js';
 
@@ -18,36 +21,11 @@ export class PaymentsService {
 
   async create(input: CreatePaymentDto, userId: string) {
     const result = await this.payments.reserve(input, userId);
+
     if (result.created) {
-      try {
-        const gateway = await this.stripe.create(
-          result.payment.id,
-          result.payment.amountCents,
-        );
-        await this.payments.saveGateway(
-          result.payment.id,
-          gateway.gatewayTradeNo,
-          gateway.pixCode,
-        );
-      } catch (error) {
-        if (
-          error instanceof Stripe.errors.StripeInvalidRequestError ||
-          error instanceof Stripe.errors.StripeCardError
-        ) {
-          await this.payments.fail(result.payment.id);
-          throw new BadGatewayException({
-            statusCode: 502,
-            message: 'Cobrança recusada',
-            paymentId: input.paymentId,
-          });
-        }
-        throw new ServiceUnavailableException({
-          statusCode: 503,
-          message: 'Resultado da cobrança incerto',
-          paymentId: input.paymentId,
-        });
-      }
+      await this.createCharge(result.payment);
     }
+
     return {
       payment: await this.get(input.paymentId, userId),
       created: result.created,
@@ -56,8 +34,47 @@ export class PaymentsService {
 
   async get(id: string, userId: string) {
     const payment = await this.payments.find(id, userId);
-    if (!payment) throw new NotFoundException('Pagamento não encontrado');
+    if (!payment) {
+      throw new NotFoundException('Pagamento não encontrado');
+    }
+
     const { movieId, amountCents, status, pixCode, startsAt, endsAt } = payment;
     return { id, movieId, amountCents, status, pixCode, startsAt, endsAt };
+  }
+
+  private async createCharge(payment: Payment) {
+    try {
+      const gateway = await this.stripe.create(payment.id, payment.amountCents);
+      await this.payments.saveGateway(
+        payment.id,
+        gateway.gatewayTradeNo,
+        gateway.pixCode,
+      );
+    } catch (error) {
+      await this.handleChargeError(payment.id, error);
+    }
+  }
+
+  private async handleChargeError(
+    paymentId: string,
+    error: unknown,
+  ): Promise<never> {
+    if (
+      error instanceof Stripe.errors.StripeInvalidRequestError ||
+      error instanceof Stripe.errors.StripeCardError
+    ) {
+      await this.payments.fail(paymentId);
+      throw new BadGatewayException({
+        statusCode: HttpStatus.BAD_GATEWAY,
+        message: 'Cobrança recusada',
+        paymentId,
+      });
+    }
+
+    throw new ServiceUnavailableException({
+      statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+      message: 'Resultado da cobrança incerto',
+      paymentId,
+    });
   }
 }

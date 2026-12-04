@@ -8,8 +8,10 @@ export class StripePixClient {
 
   constructor(config: ConfigService) {
     const key = config.getOrThrow<string>('STRIPE_SECRET_KEY');
-    if (!key.startsWith('sk_test_'))
+    if (!key.startsWith('sk_test_')) {
       throw new Error('STRIPE_SECRET_KEY deve ser uma chave de teste');
+    }
+
     this.stripe = new Stripe(key, { timeout: 10000, maxNetworkRetries: 0 });
   }
 
@@ -32,7 +34,16 @@ export class StripePixClient {
       },
       { idempotencyKey: id },
     );
+    return this.validateIntent(intent, id, amount);
+  }
+
+  private validateIntent(
+    intent: Stripe.PaymentIntent,
+    id: string,
+    amount: number,
+  ) {
     const code = intent.next_action?.pix_display_qr_code?.data;
+
     if (
       intent.livemode ||
       intent.amount !== amount ||
@@ -42,6 +53,7 @@ export class StripePixClient {
     ) {
       throw new Error('Resposta Stripe inválida');
     }
+
     return { gatewayTradeNo: intent.id, pixCode: code };
   }
 }

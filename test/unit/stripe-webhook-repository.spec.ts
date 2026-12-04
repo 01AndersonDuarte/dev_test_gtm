@@ -1,0 +1,88 @@
+import 'reflect-metadata';
+import { describe, expect, it, vi } from 'vitest';
+
+import { StripeWebhookRepository } from '../../src/modules/payments/stripe-webhook.repository.js';
+import type { PrismaService } from '../../src/prisma/prisma.service.js';
+
+const notification = {
+  paymentId: 'id',
+  gatewayId: 'pi_test',
+  amount: 1200,
+  currency: 'brl',
+  paid: true,
+};
+const pending = {
+  id: 'id',
+  amountCents: 1200,
+  gatewayTradeNo: null,
+  status: 'PENDING',
+  pixCode: 'pix',
+  checkoutUrl: null,
+};
+
+function setup(payment: unknown = pending) {
+  const tx = {
+    $queryRaw: vi.fn(),
+    payment: {
+      findUnique: vi.fn().mockResolvedValue(payment),
+      update: vi.fn(),
+    },
+  };
+  const prisma = {
+    $transaction: async (fn: (tx: unknown) => unknown) => fn(tx),
+  };
+  return {
+    repository: new StripeWebhookRepository(prisma as unknown as PrismaService),
+    tx,
+  };
+}
+
+describe('webhook persistence', () => {
+  it('starts a rental for exactly 72 hours on the first success', async () => {
+    const { repository, tx } = setup();
+    await repository.apply(notification);
+
+    const data = tx.payment.update.mock.calls[0][0].data;
+    expect(data.status).toBe('PAID');
+    expect(data.gatewayTradeNo).toBe('pi_test');
+    expect(data.endsAt.getTime() - data.startsAt.getTime()).toBe(
+      72 * 60 * 60 * 1000,
+    );
+  });
+
+  it('clears the Pix on failure and preserves terminal states', async () => {
+    const { repository, tx } = setup();
+    await repository.apply({ ...notification, paid: false });
+    expect(tx.payment.update.mock.calls[0][0].data).toMatchObject({
+      status: 'FAILED',
+      pixCode: null,
+      startsAt: null,
+      endsAt: null,
+    });
+
+    const terminal = setup({
+      ...pending,
+      status: 'PAID',
+      gatewayTradeNo: 'pi_test',
+    });
+    await terminal.repository.apply(notification);
+    expect(terminal.tx.payment.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects unknown and inconsistent payments', async () => {
+    await expect(
+      setup(null).repository.apply(notification),
+    ).rejects.toMatchObject({ status: 404 });
+    for (const payment of [
+      { ...pending, amountCents: 1 },
+      { ...pending, gatewayTradeNo: 'pi_other' },
+    ]) {
+      await expect(
+        setup(payment).repository.apply(notification),
+      ).rejects.toMatchObject({ status: 409 });
+    }
+    await expect(
+      setup().repository.apply({ ...notification, currency: 'usd' }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});
