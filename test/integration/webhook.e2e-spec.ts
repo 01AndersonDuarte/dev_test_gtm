@@ -59,15 +59,17 @@ describe('Stripe webhook', () => {
 
   beforeEach(async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.movie.upsert({
       where: { id: movieId },
-      create: { id: movieId, title: 'Movie', priceCents: 1500, totalCopies: 1 },
-      update: { priceCents: 1500, totalCopies: 1 },
+      create: { id: movieId, title: 'Movie', priceCents: 1500 },
+      update: { priceCents: 1500 },
     });
   });
 
   afterAll(async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.user.deleteMany();
     await app.close();
   });
@@ -77,8 +79,7 @@ describe('Stripe webhook', () => {
     await prisma.payment.create({
       data: {
         id,
-        userId,
-        movieId,
+        rental: { create: { userId, movieId } },
         amountCents: 1500,
         status: 'PENDING',
       },
@@ -104,16 +105,22 @@ describe('Stripe webhook', () => {
     const event = eventFor(id);
     const results = await Promise.all([sendEvent(event), sendEvent(event)]);
     expect(results.map((result) => result.status)).toEqual([200, 200]);
-    const payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id },
+      include: { rental: true },
+    });
     expect(payment.status).toBe('PAID');
     expect(payment.gatewayTradeNo).toBe('pi_test');
-    expect(payment.endsAt!.getTime() - payment.startsAt!.getTime()).toBe(
-      72 * 60 * 60 * 1000,
-    );
+    expect(
+      payment.rental.endsAt!.getTime() - payment.rental.startsAt!.getTime(),
+    ).toBe(72 * 60 * 60 * 1000);
     await sendEvent(eventFor(id, 'payment_intent.canceled')).expect(200);
-    expect(await prisma.payment.findUniqueOrThrow({ where: { id } })).toEqual(
-      payment,
-    );
+    expect(
+      await prisma.payment.findUniqueOrThrow({
+        where: { id },
+        include: { rental: true },
+      }),
+    ).toEqual(payment);
   });
 
   it.each(['payment_intent.payment_failed', 'payment_intent.canceled'])(
@@ -122,10 +129,13 @@ describe('Stripe webhook', () => {
       const id = await createPayment();
       await sendEvent(eventFor(id, type)).expect(200);
       await sendEvent(eventFor(id)).expect(200);
-      const payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
+      const payment = await prisma.payment.findUniqueOrThrow({
+        where: { id },
+        include: { rental: true },
+      });
       expect(payment.status).toBe('FAILED');
-      expect(payment.startsAt).toBeNull();
-      expect(payment.endsAt).toBeNull();
+      expect(payment.rental.startsAt).toBeNull();
+      expect(payment.rental.endsAt).toBeNull();
     },
   );
 

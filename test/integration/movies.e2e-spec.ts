@@ -5,7 +5,6 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../../src/app.module.js';
-import { MoviesRepository } from '../../src/modules/movies/movies.repository.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 
 describe('movie catalog and persistence', () => {
@@ -24,6 +23,7 @@ describe('movie catalog and persistence', () => {
 
   afterAll(async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.user.deleteMany();
     await app.close();
   });
@@ -38,68 +38,18 @@ describe('movie catalog and persistence', () => {
         id: '00000000-0000-4000-8000-000000000001',
         title: 'Maré Alta',
         priceCents: 1200,
-        totalCopies: 2,
-        availableCopies: 2,
       },
       {
         id: '00000000-0000-4000-8000-000000000002',
         title: 'Horizonte',
         priceCents: 1500,
-        totalCopies: 1,
-        availableCopies: 1,
       },
     ]);
   });
 
-  it('counts pending and unexpired paid rentals through the exact end instant', async () => {
-    const user = await prisma.user.create({
-      data: {
-        name: 'Test',
-        cpf: '12345678901',
-        email: 'movies@example.com',
-        password: 'hash',
-      },
-    });
-    const movieId = '00000000-0000-4000-8000-000000000001';
-    const endsAt = new Date('2026-12-05T12:00:00Z');
-    await prisma.payment.createMany({
-      data: [
-        {
-          id: '10000000-0000-4000-8000-000000000001',
-          movieId,
-          userId: user.id,
-          amountCents: 1200,
-          status: 'PENDING',
-        },
-        {
-          id: '10000000-0000-4000-8000-000000000002',
-          movieId,
-          userId: user.id,
-          amountCents: 1200,
-          status: 'PAID',
-          startsAt: new Date('2026-12-02T12:00:00Z'),
-          endsAt,
-        },
-        {
-          id: '10000000-0000-4000-8000-000000000003',
-          movieId,
-          userId: user.id,
-          amountCents: 1200,
-          status: 'FAILED',
-        },
-      ],
-    });
-    const repository = app.get(MoviesRepository);
-
-    expect(
-      (await repository.listMovies(new Date(endsAt.getTime() - 1)))[0]
-        .availableCopies,
-    ).toBe(0);
-    expect((await repository.listMovies(endsAt))[0].availableCopies).toBe(1);
-  });
-
   it('returns an empty array when the catalog is empty', async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.movie.deleteMany();
 
     const response = await request(app.getHttpServer())

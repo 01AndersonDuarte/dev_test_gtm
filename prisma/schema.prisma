@@ -15,7 +15,7 @@ model User {
   email       String   @unique
   cpf         String   @unique
   password    String
-  payments    Payment[]
+  rentals     Rental[]
 
   @@map("users")
 }
@@ -27,28 +27,35 @@ enum PaymentStatus {
 }
 
 model Movie {
-  id          String    @id @db.Uuid
-  title       String
-  priceCents  Int
-  totalCopies Int
-  payments    Payment[]
+  id         String   @id @db.Uuid
+  title      String
+  priceCents Int
+  rentals    Rental[]
+}
+
+model Rental {
+  id       String    @id @default(uuid()) @db.Uuid
+  movieId  String    @db.Uuid
+  userId   String    @db.Uuid
+  startsAt DateTime?
+  endsAt   DateTime?
+  movie    Movie     @relation(fields: [movieId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  payments Payment[]
+
+  @@index([userId, movieId])
 }
 
 model Payment {
   id             String        @id @db.Uuid
-  movieId        String        @db.Uuid
-  userId         String        @db.Uuid
+  rentalId       String        @db.Uuid
   amountCents    Int
   status         PaymentStatus
   gatewayTradeNo String?       @unique
   checkoutUrl    String?
   pixCode        String?
   createdAt      DateTime      @default(now())
-  startsAt       DateTime?
-  endsAt         DateTime?
-  movie          Movie         @relation(fields: [movieId], references: [id])
-  user           User          @relation(fields: [userId], references: [id])
+  rental         Rental        @relation(fields: [rentalId], references: [id])
 
-  @@index([movieId, status, endsAt])
-  @@index([userId, createdAt, id])
+  @@index([rentalId, createdAt, id])
 }

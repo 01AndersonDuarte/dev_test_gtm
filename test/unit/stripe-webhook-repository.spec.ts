@@ -13,6 +13,7 @@ const notification = {
 };
 const pending = {
   id: 'id',
+  rentalId: 'rental',
   amountCents: 1200,
   gatewayTradeNo: null,
   status: 'PENDING',
@@ -23,6 +24,7 @@ const pending = {
 function setup(payment: unknown = pending) {
   const tx = {
     $queryRaw: vi.fn(),
+    rental: { updateMany: vi.fn() },
     payment: {
       findUnique: vi.fn().mockResolvedValue(payment),
       update: vi.fn(),
@@ -48,7 +50,8 @@ describe('webhook persistence', () => {
     const data = tx.payment.update.mock.calls[0][0].data;
     expect(data.status).toBe('PAID');
     expect(data.gatewayTradeNo).toBe('pi_test');
-    expect(data.endsAt.getTime() - data.startsAt.getTime()).toBe(
+    const dates = tx.rental.updateMany.mock.calls[0][0].data;
+    expect(dates.endsAt.getTime() - dates.startsAt.getTime()).toBe(
       72 * 60 * 60 * 1000,
     );
   });
@@ -59,10 +62,9 @@ describe('webhook persistence', () => {
     expect(tx.payment.update.mock.calls[0][0].data).toMatchObject({
       status: 'FAILED',
       pixCode: null,
-      startsAt: null,
-      endsAt: null,
     });
 
+    expect(tx.rental.updateMany).not.toHaveBeenCalled();
     const terminal = setup({
       ...pending,
       status: 'PAID',

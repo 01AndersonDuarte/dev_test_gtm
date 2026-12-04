@@ -3,22 +3,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../src/generated/prisma/client.js';
 import { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 import type { PrismaService } from '../../src/prisma/prisma.service.js';
-import type { MoviesRepository } from '../../src/modules/movies/movies.repository.js';
 
 const input = { paymentId: 'id', movieId: 'movie' };
 const payment = {
   id: 'id',
-  movieId: 'movie',
-  userId: 'user',
+  rental: { movieId: 'movie', userId: 'user' },
   amountCents: 1200,
 };
 
 function setup(
   existing: unknown = null,
-  movies = [{ id: 'movie', priceCents: 1200, availableCopies: 1 }],
+  movies = [{ id: 'movie', priceCents: 1200 }],
 ) {
   const tx = {
     $queryRaw: vi.fn(),
+    movie: { findUnique: vi.fn().mockResolvedValue(movies[0] ?? null) },
     payment: {
       findUnique: vi.fn().mockResolvedValue(existing),
       create: vi.fn().mockResolvedValue(payment),
@@ -31,12 +30,8 @@ function setup(
       updateMany: vi.fn(),
     },
   };
-  const movieRepository = { listMovies: vi.fn().mockResolvedValue(movies) };
   return {
-    repo: new PaymentsRepository(
-      prisma as unknown as PrismaService,
-      movieRepository as unknown as MoviesRepository,
-    ),
+    repo: new PaymentsRepository(prisma as unknown as PrismaService),
     prisma,
     tx,
   };
@@ -52,15 +47,16 @@ describe('payment reservations', () => {
     expect(tx.payment.create).toHaveBeenCalledWith({
       data: {
         id: 'id',
-        movieId: 'movie',
-        userId: 'user',
+        rental: { create: { movieId: 'movie', userId: 'user' } },
         amountCents: 1200,
         status: 'PENDING',
       },
+      include: { rental: true },
     });
     await repo.find('id', 'user');
     expect(prisma.payment.findFirst).toHaveBeenCalledWith({
-      where: { id: 'id', userId: 'user' },
+      where: { id: 'id', rental: { userId: 'user' } },
+      include: { rental: true },
     });
     await repo.saveGateway('id', 'pi', 'pix');
     await repo.fail('id');
@@ -76,19 +72,17 @@ describe('payment reservations', () => {
       setup(payment).repo.reserve(input, 'other'),
     ).rejects.toMatchObject({ status: 409 });
     await expect(
-      setup({ ...payment, movieId: 'other' }).repo.reserve(input, 'user'),
+      setup({
+        ...payment,
+        rental: { ...payment.rental, movieId: 'other' },
+      }).repo.reserve(input, 'user'),
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it('rejects missing or unavailable movies', async () => {
+  it('rejects missing movies', async () => {
     await expect(
       setup(null, []).repo.reserve(input, 'user'),
     ).rejects.toMatchObject({ status: 404 });
-    await expect(
-      setup(null, [
-        { id: 'movie', priceCents: 1200, availableCopies: 0 },
-      ]).repo.reserve(input, 'user'),
-    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('resolves unique-key races without revealing other owners', async () => {

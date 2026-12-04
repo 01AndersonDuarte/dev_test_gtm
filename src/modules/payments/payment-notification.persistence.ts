@@ -38,12 +38,17 @@ async function persistTransition(
       status: notification.paid ? 'PAID' : 'FAILED',
       pixCode: notification.paid ? payment.pixCode : null,
       checkoutUrl: notification.paid ? payment.checkoutUrl : null,
-      startsAt,
-      endsAt: startsAt
-        ? new Date(startsAt.getTime() + RENTAL_DURATION_MS)
-        : null,
     },
   });
+  if (startsAt) {
+    await tx.rental.updateMany({
+      where: { id: payment.rentalId, startsAt: null },
+      data: {
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + RENTAL_DURATION_MS),
+      },
+    });
+  }
 }
 
 function validatePayment(payment: Payment, notification: PaymentNotification) {

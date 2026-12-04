@@ -7,6 +7,6 @@ export class MoviesService {
   constructor(private readonly moviesRepository: MoviesRepository) {}
 
   listMovies() {
-    return this.moviesRepository.listMovies(new Date());
+    return this.moviesRepository.listMovies();
   }
 }

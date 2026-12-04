@@ -9,7 +9,7 @@
 
 ## Tarefas do aluguel online
 
-- [ ] 5.0 [Catálogo digital e migração para Rental](task_5.md) — Depende da tarefa 4.
+- [x] 5.0 [Catálogo digital e migração para Rental](task_5.md) — Migrou pagamentos para Rental e removeu o estoque de cópias.
 - [ ] 6.0 [Aluguel pelo ID do filme e reuso do Pix](task_6.md) — Depende da tarefa 5.
 - [ ] 7.0 [Confirmação do Pix e período de Rental](task_7.md) — Depende da tarefa 6.
 - [ ] 8.0 [Histórico pessoal e filtros](task_8.md) — Depende da tarefa 7.

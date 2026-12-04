@@ -10,7 +10,7 @@ export class MoviesController {
   constructor(private readonly movies: MoviesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista filmes e cópias disponíveis' })
+  @ApiOperation({ summary: 'Lista filmes do catálogo' })
   @ApiOkResponse({ type: MovieResponseDto, isArray: true })
   listMovies() {
     return this.movies.listMovies();

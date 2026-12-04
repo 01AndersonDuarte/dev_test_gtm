@@ -46,7 +46,12 @@ export class PaymentsService {
       throw new NotFoundException('Pagamento não encontrado');
     }
 
-    const { movieId, amountCents, status, pixCode, startsAt, endsAt } = payment;
+    const {
+      amountCents,
+      status,
+      pixCode,
+      rental: { movieId, startsAt, endsAt },
+    } = payment;
     return { id, movieId, amountCents, status, pixCode, startsAt, endsAt };
   }
 

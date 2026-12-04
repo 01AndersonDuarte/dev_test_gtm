@@ -49,45 +49,60 @@ describe('payments', () => {
 
   beforeEach(async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.movie.upsert({
       where: { id: '00000000-0000-4000-8000-000000000002' },
       create: {
         id: '00000000-0000-4000-8000-000000000002',
         title: 'Horizonte',
         priceCents: 1500,
-        totalCopies: 1,
       },
-      update: { priceCents: 1500, totalCopies: 1 },
+      update: { priceCents: 1500 },
     });
-    create
-      .mockReset()
-      .mockResolvedValue({ gatewayTradeNo: 'pi_test', pixCode: 'pix-test' });
+    create.mockReset().mockImplementation(async (id: string) => ({
+      gatewayTradeNo: `pi_${id}`,
+      pixCode: 'pix-test',
+    }));
   });
 
   afterAll(async () => {
     await prisma.payment.deleteMany();
+    await prisma.rental.deleteMany();
     await prisma.user.deleteMany();
     await app.close();
   });
 
-  it('reserves one copy under concurrent requests and reuses the same payment', async () => {
+  it('allows concurrent payments for the same digital movie and reuses a reference', async () => {
     const movieId = '00000000-0000-4000-8000-000000000002';
     const paymentId = randomUUID();
-    const send = (id: string) =>
+    await request(app.getHttpServer())
+      .post('/auth/signup')
+      .send({
+        name: 'Second',
+        cpf: '11223344556',
+        email: 'second@example.com',
+        password: 'StrongP@ssw0rd!',
+      })
+      .expect(200);
+    const secondLogin = await request(app.getHttpServer())
+      .post('/auth/signin')
+      .send({ email: 'second@example.com', password: 'StrongP@ssw0rd!' })
+      .expect(200);
+    const send = (id: string, accessToken = token) =>
       request(app.getHttpServer())
         .post('/payments')
-        .auth(token, { type: 'bearer' })
+        .auth(accessToken, { type: 'bearer' })
         .send({ paymentId: id, movieId });
     const [first, second] = await Promise.all([
       send(paymentId),
-      send(randomUUID()),
+      send(randomUUID(), secondLogin.body.accessToken),
     ]);
-    expect([first.status, second.status].sort()).toEqual([201, 409]);
-    const winner = first.status === 201 ? paymentId : second.body.id;
+    expect([first.status, second.status].sort()).toEqual([201, 201]);
+    const winner = paymentId;
     const repeat = await send(winner);
     expect(repeat.status).toBe(200);
     expect(repeat.body.pixCode).toBe('pix-test');
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(2);
     expect(create).toHaveBeenCalledWith(winner, 1500);
     await request(app.getHttpServer())
       .get('/payments/' + winner)

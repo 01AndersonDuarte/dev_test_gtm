@@ -8,8 +8,7 @@ import type { PaymentsRepository } from '../../src/modules/payments/payments.rep
 const input = { paymentId: 'payment', movieId: 'movie' };
 const payment = {
   id: 'payment',
-  movieId: 'movie',
-  userId: 'user',
+  rental: { movieId: 'movie', userId: 'user', startsAt: null, endsAt: null },
   amountCents: 1200,
   status: 'PENDING',
   pixCode: null,

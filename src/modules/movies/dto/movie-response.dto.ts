@@ -9,10 +9,4 @@ export class MovieResponseDto {
 
   @ApiProperty({ example: 1200, description: 'Preço em centavos de real' })
   priceCents!: number;
-
-  @ApiProperty({ example: 2 })
-  totalCopies!: number;
-
-  @ApiProperty({ example: 2 })
-  availableCopies!: number;
 }
