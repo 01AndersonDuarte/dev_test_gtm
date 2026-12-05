@@ -2,6 +2,7 @@ import {
   BadGatewayException,
   HttpStatus,
   Injectable,
+  Logger,
   HttpException,
   NotFoundException,
   ServiceUnavailableException,
@@ -18,6 +19,8 @@ import { StripeWebhookVerifier } from './stripe/stripe-webhook.verifier.js';
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private readonly payments: PaymentsRepository,
     private readonly gateway: StripePixClient,
@@ -28,6 +31,11 @@ export class PaymentsService {
     const result = await this.payments.reserve(input);
 
     if (result.created) {
+      this.logger.log({
+        paymentId: result.payment.id,
+        status: 'PENDING',
+        event: 'payment_reserved',
+      });
       await this.createCharge(result.payment);
     }
 
@@ -80,6 +88,11 @@ export class PaymentsService {
 
     try {
       await this.payments.applyNotification(notification);
+      this.logger.log({
+        paymentId: notification.paymentId,
+        event: 'notification_processed',
+        requestedStatus: notification.paid ? 'PAID' : 'FAILED',
+      });
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -110,6 +123,7 @@ export class PaymentsService {
   ): Promise<never> {
     if (error instanceof PaymentRejectedError) {
       await this.payments.fail(paymentId);
+      this.logger.log({ paymentId, event: 'charge_rejected' });
       throw new BadGatewayException({
         statusCode: HttpStatus.BAD_GATEWAY,
         message: 'Cobrança recusada',

@@ -9,6 +9,7 @@ export function ApiAuthSignup() {
       description:
         'Registration request processed. For security reasons, the response does not disclose whether the account already exists.',
     }),
+    ApiResponse({ status: 400, description: 'Dados de cadastro inválidos' }),
   );
 }
 

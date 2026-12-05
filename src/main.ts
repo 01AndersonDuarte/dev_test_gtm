@@ -1,13 +1,18 @@
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module.js';
+import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+    bufferLogs: true,
+  });
 
+  app.useLogger(app.get(Logger));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -16,13 +21,7 @@ async function bootstrap() {
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('Locadora API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
+  setupSwagger(app);
   app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 3000);

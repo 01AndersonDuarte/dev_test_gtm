@@ -3,15 +3,24 @@ import { Expose } from 'class-transformer';
 
 export class PaymentResponseDto {
   @Expose()
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000003',
+  })
   id!: string;
 
   @Expose()
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000004',
+  })
   rentalId!: string;
 
   @Expose()
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({
+    format: 'uuid',
+    example: '00000000-0000-4000-8000-000000000001',
+  })
   movieId!: string;
 
   @Expose()
@@ -19,11 +28,11 @@ export class PaymentResponseDto {
   amountCents!: number;
 
   @Expose()
-  @ApiProperty({ enum: ['PENDING', 'PAID', 'FAILED'] })
+  @ApiProperty({ enum: ['PENDING', 'PAID', 'FAILED'], example: 'PENDING' })
   status!: string;
 
   @Expose()
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ type: String, nullable: true, example: 'pix-code-example' })
   pixCode!: string | null;
 
   @Expose()

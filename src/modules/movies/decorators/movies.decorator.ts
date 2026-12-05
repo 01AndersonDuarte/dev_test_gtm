@@ -3,6 +3,7 @@ import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiResponse,
 } from '@nestjs/swagger';
 
@@ -20,6 +21,12 @@ export function ApiRentMovie() {
   return applyDecorators(
     ApiBearerAuth(),
     ApiOperation({ summary: 'Aluga um filme e cria cobrança Pix de teste' }),
+    ApiParam({
+      name: 'id',
+      format: 'uuid',
+      description: 'UUID v4 do filme',
+      example: '00000000-0000-4000-8000-000000000001',
+    }),
     ApiResponse({
       status: 201,
       description: 'Cobrança criada',
