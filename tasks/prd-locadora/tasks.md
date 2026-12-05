@@ -13,4 +13,4 @@
 - [x] 6.0 [Aluguel pelo ID do filme e reuso do Pix](task_6.md) — Criou aluguel por filme, com reuso do Pix e proteção contra cobranças duplicadas.
 - [x] 7.0 [Confirmação do Pix e período de Rental](task_7.md) — Depende da tarefa 6.
 - [x] 8.0 [Histórico pessoal e filtros](task_8.md) — Histórico isolado por titular, com filtros combináveis e ordenação estável.
-- [ ] 9.0 [Logs, Docker, Swagger e deploy de testes](task_9.md) — Depende da tarefa 8.
+- [x] 9.0 [Logs, Docker, Swagger e deploy de testes](task_9.md) — Logs estruturados, documentação, validação hospedada e entrega revisadas.

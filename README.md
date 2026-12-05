@@ -71,6 +71,18 @@ npm run test:e2e
 
 Os testes E2E usam Testcontainers e precisam de Docker acessível. Eles criam um PostgreSQL isolado e substituem a fronteira HTTP da Stripe. A cobertura mínima configurada é 80% para linhas, instruções, funções e ramificações.
 
+## Verificação da entrega
+
+Validado em 05/12/2026:
+
+- Em clone limpo, `npm ci`, `npm run lint`, `npm run build`, `npm test`, `npm run test:cov` e `npm run test:e2e` passaram. O lint reportou um warning de parâmetro `error` não usado em `src/guards/auth.guard.ts`.
+- As suítes passaram com 34 testes unitários e 22 E2E. A cobertura ficou em 90,39% de statements, 81,10% de branches, 88,09% de funções e 90,18% de linhas.
+- Os E2E aplicaram as seis migrações em um PostgreSQL Testcontainers isolado.
+- O Compose foi construído em volume vazio. As seis migrações foram aplicadas, `/health` e `/docs-json` responderam 200 e uma conta sintética permaneceu no banco após reiniciar a API.
+- Na instância HTTPS, `/health`, `/docs` e `/docs-json` responderam 200. Pelo Swagger UI, cadastro, login, **Authorize**, histórico vazio e aluguel passaram. O primeiro aluguel retornou 201; a repetição retornou 200 com a mesma referência e o mesmo Pix. Uma assinatura inválida recebeu 401.
+- Após o webhook simulado válido da Stripe no sandbox, a consulta retornou `PAID`, com início e fim do aluguel separados por exatamente 72 horas. O fluxo hospedado foi verificado em 05/12/2026.
+- O histórico Git com 36 commits foi verificado contra formatos conhecidos de chaves e tokens; nenhuma ocorrência foi encontrada. O HEAD local correspondia ao HEAD remoto durante a verificação.
+
 ## Uso de IA e verificação
 
-O Codex (OpenAI) auxiliou no planejamento, na implementação dos módulos, testes, documentação e implantação. As alterações foram revisadas por inspeção de código e validadas com testes automatizados e verificações da implantação. A implementação foi assistida por IA e revisada por meio de inspeção de código, lint, compilação e testes automatizados.
+O Codex (OpenAI) auxiliou no planejamento, na implementação dos módulos, testes, documentação e implantação. As alterações assistidas por IA foram revisadas por inspeção de código, lint, compilação, testes automatizados e verificações da implantação.

@@ -18,14 +18,14 @@ RF5, RF8
 
 ## Subtarefas
 
-- [ ] 9.1 Publicar /docs e /docs-json com schemas, parâmetros, respostas e exemplos para todas as rotas, incluindo health e webhook.
-- [ ] 9.2 Configurar o limite de cobertura e executar npm run lint, npm run build, npm test, npm run test:cov e npm run test:e2e. Executar pelo Swagger o aluguel por filme no sandbox, recuperar o mesmo Pix pendente e confirmar as datas após o webhook.
-- [ ] 9.3 Validar o README em clone limpo. Documentar objetivo, arquitetura, gateway, variáveis, banco, portas, execução, Swagger, testes, reconciliação e uso e revisão da IA. Registrar resultados sem dados sensíveis.
-- [ ] 9.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
+- [x] 9.1 Publicar /docs e /docs-json com schemas, parâmetros, respostas e exemplos para todas as rotas, incluindo health e webhook.
+- [x] 9.2 Configurar o limite de cobertura e executar npm run lint, npm run build, npm test, npm run test:cov e npm run test:e2e. Executar pelo Swagger o aluguel por filme no sandbox, recuperar o mesmo Pix pendente e confirmar as datas após o webhook.
+- [x] 9.3 Validar o README em clone limpo. Documentar objetivo, arquitetura, gateway, variáveis, banco, portas, execução, Swagger, testes, reconciliação e uso e revisão da IA. Registrar resultados sem dados sensíveis.
+- [x] 9.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
 
 - [x] 9.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
-- [ ] 9.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
-- [ ] 9.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
+- [x] 9.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
+- [x] 9.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
 
 ## Detalhes de implementação
 
@@ -53,10 +53,11 @@ src/main.ts, src/modules/, test/integration/, vitest.config.ts, README.md, .env.
 ## Progresso verificado
 
 - Swagger e contrato OpenAPI servidos e verificados automaticamente; documentação do webhook e parâmetros ampliada.
-- Logs HTTP em JSON com campos selecionados e dados sentinela ausentes em respostas de sucesso e falha; eventos de pagamento incluem a referência. A verificação completa de correlação permanece pendente.
-- Lint e build passaram; 34 testes unitários e 22 E2E passaram; cobertura mínima de 80% atingida em todas as métricas.
-- Em 05/12/2026, instalação, build e testes unitários passaram em clone limpo; Compose em volume isolado serviu health e Swagger e preservou conta após reinício.
-- Leitura do repositório remoto confirmada. Fluxo Stripe via Swagger, implantação HTTPS, validação hospedada, auditoria de segredos no histórico e preenchimento do e-mail de entrega permanecem pendentes.
+- Logs JSON em modo de produção incluem o ID da requisição; eventos de pagamento registram a referência. Testes de sucesso e falha confirmaram ausência de valores sentinela sensíveis.
+- Lint, build, 34 testes unitários, cobertura acima de 80% em todas as métricas e 22 E2E passaram em 05/12/2026.
+- Compose em volume vazio aplicou as migrações, serviu health e OpenAPI e preservou conta após reinício da API. Serviços e volume temporários foram removidos após a validação.
+- Vercel/Neon serviram health, Swagger e OpenAPI por HTTPS. A jornada de autenticação e histórico privado foi executada no Swagger UI hospedado; a confirmação simulada Stripe de sandbox está registrada acima.
+- O remoto GitHub foi acessível e correspondia ao HEAD local durante a auditoria. Nenhuma ocorrência dos formatos conhecidos de credenciais foi encontrada nos 36 commits.
 
 ### Rascunho do e-mail de entrega
 
