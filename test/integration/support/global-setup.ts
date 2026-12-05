@@ -4,7 +4,7 @@ import {
   StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
 
-let container: StartedPostgreSqlContainer;
+let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup() {
   container = await new PostgreSqlContainer('postgres:17-alpine').start();
@@ -21,5 +21,5 @@ export async function setup() {
 }
 
 export async function teardown() {
-  await container.stop();
+  await container?.stop();
 }

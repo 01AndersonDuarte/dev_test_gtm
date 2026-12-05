@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
 import type { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
@@ -56,6 +57,24 @@ describe('payment creation failures', () => {
 });
 
 describe('Stripe integration', () => {
+  it('preserves webhook conflicts and translates unexpected storage failures', async () => {
+    const repository = { applyNotification: vi.fn() };
+    const service = new PaymentsService(
+      repository as unknown as PaymentsRepository,
+      {} as StripePixClient,
+      { parse: vi.fn().mockReturnValue({ paymentId: 'payment' }) } as unknown as StripeWebhookVerifier,
+    );
+    const conflict = new ConflictException('Dados divergentes');
+    repository.applyNotification.mockRejectedValueOnce(conflict);
+
+    await expect(service.handleWebhook(Buffer.from('event'), {})).rejects.toBe(conflict);
+    repository.applyNotification.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(service.handleWebhook(Buffer.from('event'), {})).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
   it('creates a charge and applies the verified notification', async () => {
     const notification = {
       paymentId: 'payment',

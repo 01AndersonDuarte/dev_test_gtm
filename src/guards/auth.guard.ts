@@ -39,7 +39,7 @@ export class AuthGuard implements CanActivate {
       response.locals.user = authenticatedUser;
 
       return true;
-    } catch (error) {
+    } catch {
       throw new UnauthorizedException();
     }
   }
