@@ -24,7 +24,8 @@
     "prisma:prod": "prisma migrate deploy --config prisma7.config.ts",
     "prisma:studio": "prisma studio --config prisma7.config.ts",
     "prisma:generate": "prisma generate --config prisma7.config.ts",
-    "postinstall": "npm run prisma:generate"
+    "postinstall": "npm run prisma:generate",
+    "vercel-build": "node scripts/vercel-migrate.mjs && npm run build"
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
