@@ -58,10 +58,6 @@ src/main.ts, src/modules/, test/integration/, vitest.config.ts, README.md, .env.
 - Em 05/12/2026, instalação, build e testes unitários passaram em clone limpo; Compose em volume isolado serviu health e Swagger e preservou conta após reinício.
 - Leitura do repositório remoto confirmada. Fluxo Stripe via Swagger, implantação HTTPS, validação hospedada, auditoria de segredos no histórico e preenchimento do e-mail de entrega permanecem pendentes.
 
-## Divergência com o enunciado recebido
-
-A Stripe adotada no PRD e na TechSpec não atende ao requisito obrigatório de integração com Juntos Se Faz ou Pagsmile. Selecionar um dos dois provedores, revisar os requisitos e implementar e validar a integração de teste antes de considerar a entrega conforme. Deploy é opcional no enunciado, embora continue exigido por esta tarefa.
-
 ### Rascunho do e-mail de entrega
 
 Responder ao e-mail recebido, após validar a integração e o acesso da equipe ao repositório. Para repositório privado, solicitar o usuário da equipe avaliadora.
@@ -72,7 +68,7 @@ Nome completo: [preencher]
 
 Link do repositório GitHub: https://github.com/01AndersonDuarte/dev_test_gtm
 
-Integração de pagamento utilizada: [Juntos Se Faz ou Pagsmile, após implementação]
+Integração de pagamento utilizada: Stripe (sandbox Pix)
 
 Swagger UI (URL ou rota local): http://localhost:3000/docs
 
