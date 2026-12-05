@@ -18,7 +18,6 @@ describe('Stripe Pix client', () => {
   it('sends integer cents and validates sandbox payment details', async () => {
     const client = new StripePixClient(
       new ConfigService({ STRIPE_SECRET_KEY: 'sk_test_test' }),
-      {} as StripeWebhookVerifier,
     );
     const create = vi.fn().mockResolvedValue({
       id: 'pi_test',
@@ -63,7 +62,6 @@ describe('Stripe Pix client', () => {
 it('translates a definitive Stripe rejection to the gateway contract', async () => {
   const client = new StripePixClient(
     new ConfigService({ STRIPE_SECRET_KEY: 'sk_test_test' }),
-    {} as StripeWebhookVerifier,
   );
   const error = new Stripe.errors.StripeInvalidRequestError({
     type: 'invalid_request_error',
