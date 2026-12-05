@@ -85,4 +85,8 @@ Validado em 05/12/2026:
 
 ## Uso de IA e verificação
 
-O Codex (OpenAI) auxiliou no planejamento, na implementação dos módulos, testes, documentação e implantação. As alterações assistidas por IA foram revisadas por inspeção de código, lint, compilação, testes automatizados e verificações da implantação.
+O Codex (OpenAI) auxiliou no planejamento das tarefas e na implementação dos módulos de autenticação, catálogo e pagamentos. Esses módulos permitem ao cliente entrar na API, escolher um filme e solicitar o aluguel por Pix. O fluxo de pagamento reaproveita uma cobrança pendente quando o cliente repete o pedido e ativa o aluguel por 72 horas após a confirmação da Stripe. A ferramenta também auxiliou na escrita dos testes, na documentação da jornada pelo Swagger e na implantação da API.
+
+A revisão comparou o código com a especificação técnica e as tarefas. Um dos ajustes foi corrigir a medição de cobertura, que deixava de fora arquivos não importados pelos testes. As decisões e ressalvas estão no [relatório de revisão de código](tasks/prd-locadora/codereview.md).
+
+A validação incluiu lint, compilação, testes unitários e testes E2E com PostgreSQL isolado. Na API hospedada, a verificação pelo Swagger confirmou que repetir um pedido devolvia a mesma cobrança e que, após a confirmação no sandbox da Stripe, o pagamento passava para `PAID` com um aluguel de 72 horas. Os comandos estão em [Testes](#testes) e os resultados em [Verificação da entrega](#verificação-da-entrega).
