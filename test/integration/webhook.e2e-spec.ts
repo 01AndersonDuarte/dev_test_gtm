@@ -124,7 +124,7 @@ describe('Stripe webhook', () => {
   });
 
   it.each(['payment_intent.payment_failed', 'payment_intent.canceled'])(
-    'releases the copy for %s and ignores later success',
+    'ends the attempt for %s and ignores later success',
     async (type) => {
       const id = await createPayment();
       await sendEvent(eventFor(id, type)).expect(200);
@@ -176,5 +176,47 @@ describe('Stripe webhook', () => {
     expect(
       (await prisma.payment.findUniqueOrThrow({ where: { id } })).status,
     ).toBe('PENDING');
+  });
+
+  it('rejects a different currency without changing the payment or rental', async () => {
+    const id = await createPayment();
+    const event = eventFor(id);
+    event.data.object.currency = 'usd';
+
+    await sendEvent(event).expect(409);
+
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id },
+      include: { rental: true },
+    });
+    expect(payment.status).toBe('PENDING');
+    expect(payment.gatewayTradeNo).toBeNull();
+    expect(payment.rental.startsAt).toBeNull();
+    expect(payment.rental.endsAt).toBeNull();
+  });
+
+  it('allows a new rental after a signed failure and after a confirmed rental expires', async () => {
+    const repository = app.get(PaymentsRepository);
+    const first = await createPayment();
+    await sendEvent(eventFor(first, 'payment_intent.payment_failed')).expect(200);
+
+    const next = await repository.reserve({ userId, movieId, amountCents: 1500 });
+    expect(next.created).toBe(true);
+    const confirmation = eventFor(next.payment.id);
+    confirmation.data.object.id = 'pi_next';
+    await sendEvent(confirmation).expect(200);
+    await expect(repository.reserve({ userId, movieId, amountCents: 1500 }))
+      .rejects.toMatchObject({ status: 409 });
+
+    await prisma.rental.update({
+      where: { id: next.payment.rentalId },
+      data: {
+        startsAt: new Date('2020-01-01T00:00:00.000Z'),
+        endsAt: new Date('2020-01-04T00:00:00.000Z'),
+      },
+    });
+    const renewed = await repository.reserve({ userId, movieId, amountCents: 1500 });
+    expect(renewed.created).toBe(true);
+    expect(renewed.payment.id).not.toBe(next.payment.id);
   });
 });

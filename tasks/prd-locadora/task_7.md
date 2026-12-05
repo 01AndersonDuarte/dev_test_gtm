@@ -18,9 +18,9 @@ RF3, RF4
 
 ## Subtarefas
 
-- [ ] 7.1 Conferir a assinatura do evento e a identidade, moeda e valor da cobrança vinculada ao aluguel.
-- [ ] 7.2 Confirmar o pagamento e gravar em Rental as 72 horas em uma transação. Reentregas e eventos fora de ordem preservam o primeiro período.
-- [ ] 7.3 Verificar que uma falha definitiva encerra a tentativa sem ativar Rental e que o mesmo titular pode voltar a alugar depois do fim do período.
+- [x] 7.1 Conferir a assinatura do evento e a identidade, moeda e valor da cobrança vinculada ao aluguel.
+- [x] 7.2 Confirmar o pagamento e gravar em Rental as 72 horas em uma transação. Reentregas e eventos fora de ordem preservam o primeiro período.
+- [x] 7.3 Verificar que uma falha definitiva encerra a tentativa sem ativar Rental e que o mesmo titular pode voltar a alugar depois do fim do período.
 
 ## Detalhes de implementação
 
@@ -32,9 +32,9 @@ CA-02, CA-04, CA-05, CA-06 no [PRD](prd.md).
 
 ## Testes da tarefa
 
-- [ ] TU-01 — Duração de 72 horas a partir da confirmação.
-- [ ] TU-03 — Assinatura e integridade.
-- [ ] TI-04 — Confirmação antecipada, duplicada, cancelamento, expiração e recusa.
+- [x] TU-01 — Duração de 72 horas a partir da confirmação.
+- [x] TU-03 — Assinatura e integridade.
+- [x] TI-04 — Confirmação antecipada, duplicada, cancelamento, expiração e recusa.
 
 ## Arquivos relevantes
 

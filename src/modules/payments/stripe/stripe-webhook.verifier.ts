@@ -63,7 +63,11 @@ function validateIntent(intent: Stripe.PaymentIntent, paid: boolean): void {
   if (
     !isUUID(intent.metadata.paymentId, '4') ||
     typeof intent.id !== 'string' ||
+    intent.id.length === 0 ||
     !Number.isInteger(intent.amount) ||
+    intent.amount <= 0 ||
+    typeof intent.currency !== 'string' ||
+    intent.currency.length === 0 ||
     !Array.isArray(intent.payment_method_types) ||
     !intent.payment_method_types.includes('pix') ||
     (paid && intent.amount_received !== intent.amount)

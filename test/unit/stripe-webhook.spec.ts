@@ -95,4 +95,18 @@ describe('Stripe webhook validation', () => {
       }),
     ).toBeNull();
   });
+
+  it.each([
+    { id: '' },
+    { amount: 0, amount_received: 0 },
+    { currency: '' },
+  ])('rejects malformed payment details: %j', (details) => {
+    const event = fixture();
+    Object.assign(event.data.object, details);
+    const message = signed(event);
+
+    expect(() =>
+      setup().parse(message.body, { 'stripe-signature': message.signature }),
+    ).toThrow('Dados do evento inválidos');
+  });
 });
