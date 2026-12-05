@@ -22,6 +22,15 @@ describe('OpenAPI delivery', () => {
 
     try {
       await request(app.getHttpServer()).get('/docs/').expect(200);
+      await request(app.getHttpServer())
+        .get('/docs/swagger-ui.css')
+        .expect(200);
+      await request(app.getHttpServer())
+        .get('/docs/swagger-ui-bundle.js')
+        .expect(200);
+      await request(app.getHttpServer())
+        .get('/docs/swagger-ui-standalone-preset.js')
+        .expect(200);
       const { body } = await request(app.getHttpServer())
         .get('/docs-json')
         .expect(200);
