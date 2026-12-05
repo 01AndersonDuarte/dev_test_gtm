@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 import { PaymentResponseDto } from '../dto/payment-response.dto.js';
 
@@ -14,5 +14,18 @@ export function ApiGetPayment() {
     ApiResponse({ status: 400, description: 'Identificador inválido' }),
     ApiResponse({ status: 401, description: 'Não autenticado' }),
     ApiResponse({ status: 404, description: 'Pagamento não encontrado' }),
+  );
+}
+
+export function ApiStripeWebhook() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Recebe eventos assinados do sandbox Stripe' }),
+    ApiHeader({ name: 'Stripe-Signature', required: true }),
+    ApiResponse({ status: 200, description: 'Evento recebido' }),
+    ApiResponse({ status: 400, description: 'Evento inválido' }),
+    ApiResponse({ status: 401, description: 'Assinatura inválida' }),
+    ApiResponse({ status: 404, description: 'Pagamento não encontrado' }),
+    ApiResponse({ status: 409, description: 'Dados divergentes' }),
+    ApiResponse({ status: 503, description: 'Falha temporária' }),
   );
 }

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { PaymentsRepository } from '../../src/modules/payments/payments.repository.js';
 import { StripePixClient } from '../../src/modules/payments/stripe/stripe-pix.client.js';
 import { PaymentRejectedError } from '../../src/modules/payments/payment-notification.js';
 
@@ -85,6 +86,33 @@ describe('movie rentals', () => {
     });
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith(first.body.id, 1500);
+  });
+
+  it('does not create a duplicate charge when confirmation and a new request race', async () => {
+    const first = await rent().expect(201);
+    const repository = app.get(PaymentsRepository);
+    const [response] = await Promise.all([
+      rent(),
+      repository.applyNotification({
+        paymentId: first.body.id,
+        gatewayId: `pi_${first.body.id}`,
+        amount: 1500,
+        currency: 'brl',
+        paid: true,
+      }),
+    ]);
+
+    expect([200, 409]).toContain(response.status);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(await prisma.payment.count()).toBe(1);
+    const payment = await prisma.payment.findUniqueOrThrow({
+      where: { id: first.body.id },
+      include: { rental: true },
+    });
+    expect(payment.status).toBe('PAID');
+    expect(
+      payment.rental.endsAt!.getTime() - payment.rental.startsAt!.getTime(),
+    ).toBe(72 * 60 * 60 * 1000);
   });
 
   it('lets different users rent independently and protects their payments', async () => {

@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { applyPaymentNotification } from './payment-notification.persistence.js';
+import {
+  applyPaymentNotification,
+  lockRental,
+} from './payment-transactions.js';
 import type { PaymentNotification } from './payment-notification.js';
-import { lockRental } from './rental-lock.js';
 
 export type RentalRequest = {
   movieId: string;

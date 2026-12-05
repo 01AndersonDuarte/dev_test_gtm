@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 
-import { applyPaymentNotification } from '../../src/modules/payments/payment-notification.persistence.js';
+import { applyPaymentNotification } from '../../src/modules/payments/payment-transactions.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
 
 const notification = {

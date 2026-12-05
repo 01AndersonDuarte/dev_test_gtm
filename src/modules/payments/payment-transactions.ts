@@ -2,7 +2,6 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import type { Payment, Prisma } from '../../generated/prisma/client.js';
 import type { PaymentNotification } from './payment-notification.js';
-import { lockRental } from './rental-lock.js';
 
 const RENTAL_DURATION_MS = 72 * 60 * 60 * 1000;
 
@@ -63,4 +62,12 @@ function validatePayment(payment: Payment, notification: PaymentNotification) {
   ) {
     throw new ConflictException('Dados do pagamento divergentes');
   }
+}
+
+export async function lockRental(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  movieId: string,
+) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${userId + ':' + movieId}, 0))::text`;
 }
