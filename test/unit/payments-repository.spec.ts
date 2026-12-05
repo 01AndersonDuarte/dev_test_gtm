@@ -23,6 +23,7 @@ function setup(active: unknown = null, pending: unknown = null) {
     $transaction: vi.fn(async (fn) => fn(tx)),
     payment: {
       findFirst: vi.fn().mockResolvedValue(payment),
+      findMany: vi.fn().mockResolvedValue([payment]),
       updateMany: vi.fn(),
     },
   };
@@ -64,5 +65,17 @@ describe('payment reservations', () => {
     await expect(
       setup({ id: 'active' }).repo.reserve(input),
     ).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+it('filters history by rental owner and orders ties by ID', async () => {
+  const { repo, prisma } = setup();
+  expect(await repo.list('user', { movieId: 'movie', status: 'PAID' })).toEqual(
+    [payment],
+  );
+  expect(prisma.payment.findMany).toHaveBeenCalledWith({
+    where: { rental: { userId: 'user', movieId: 'movie' }, status: 'PAID' },
+    include: { rental: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 });

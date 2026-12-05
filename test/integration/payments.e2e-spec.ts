@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
@@ -124,6 +125,103 @@ describe('movie rentals', () => {
       .auth(otherToken, { type: 'bearer' })
       .expect(404);
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('isolates history across accounts, combines filters and orders equal timestamps by ID', async () => {
+    const first = await rent().expect(201);
+    const other = await rent(otherToken).expect(201);
+    const secondMovieId = '00000000-0000-4000-8000-000000000001';
+    await prisma.movie.upsert({
+      where: { id: secondMovieId },
+      create: { id: secondMovieId, title: 'Other', priceCents: 1200 },
+      update: {},
+    });
+    const second = await request(app.getHttpServer())
+      .post(`/movies/${secondMovieId}/rent`)
+      .auth(token, { type: 'bearer' })
+      .send({ paymentId: other.body.id })
+      .expect(201);
+    expect(second.body.id).not.toBe(other.body.id);
+    const createdAt = new Date('2026-01-01T00:00:00.000Z');
+    await prisma.payment.updateMany({
+      where: { id: { in: [first.body.id, second.body.id] } },
+      data: { createdAt },
+    });
+    await prisma.payment.update({
+      where: { id: first.body.id },
+      data: { status: 'PAID' },
+    });
+
+    const history = await request(app.getHttpServer())
+      .get('/payments')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(history.body.map((item: { id: string }) => item.id)).toEqual(
+      [first.body.id, second.body.id].sort().reverse(),
+    );
+    expect(history.body[0]).not.toHaveProperty('gatewayTradeNo');
+    const filtered = await request(app.getHttpServer())
+      .get('/payments')
+      .query({ movieId, status: 'PAID' })
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(filtered.body).toHaveLength(1);
+    expect(filtered.body[0].id).toBe(first.body.id);
+    const empty = await request(app.getHttpServer())
+      .get('/payments')
+      .query({ movieId, status: 'FAILED' })
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(empty.body).toEqual([]);
+    const otherHistory = await request(app.getHttpServer())
+      .get('/payments')
+      .auth(otherToken, { type: 'bearer' })
+      .expect(200);
+    expect(otherHistory.body.map((item: { id: string }) => item.id)).toEqual([
+      other.body.id,
+    ]);
+    await request(app.getHttpServer())
+      .get(`/payments/${other.body.id}`)
+      .auth(token, { type: 'bearer' })
+      .expect(404);
+  });
+
+  it('rejects invalid filters and tokens and documents the history contract', async () => {
+    for (const query of [
+      { status: 'INVALID' },
+      { movieId: 'invalid' },
+      { extra: 'value' },
+    ]) {
+      await request(app.getHttpServer())
+        .get('/payments')
+        .query(query)
+        .auth(token, { type: 'bearer' })
+        .expect(400);
+    }
+    await request(app.getHttpServer()).get('/payments').expect(401);
+    await request(app.getHttpServer())
+      .get('/payments')
+      .auth('invalid', { type: 'bearer' })
+      .expect(401);
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().addBearerAuth().build(),
+    );
+    const operation = document.paths['/payments'].get!;
+    expect(operation.parameters).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'status', in: 'query' }),
+        expect.objectContaining({ name: 'movieId', in: 'query' }),
+      ]),
+    );
+    expect(operation.responses).toEqual(
+      expect.objectContaining({
+        '200': expect.anything(),
+        '400': expect.anything(),
+        '401': expect.anything(),
+      }),
+    );
+    expect(operation.security).toEqual([{ bearer: [] }]);
   });
 
   it('keeps an uncertain charge identifiable and does not retry the gateway', async () => {

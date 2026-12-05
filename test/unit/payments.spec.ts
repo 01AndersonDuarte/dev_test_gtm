@@ -98,3 +98,35 @@ describe('Stripe integration', () => {
     expect(repository.applyNotification).toHaveBeenCalledWith(notification);
   });
 });
+
+describe('payment history', () => {
+  it('maps every owned payment to the public format and forwards filters', async () => {
+    const repository = {
+      list: vi
+        .fn()
+        .mockResolvedValue([
+          { ...payment, rentalId: 'rental', gatewayTradeNo: 'secret' },
+        ]),
+    };
+    const service = new PaymentsService(
+      repository as unknown as PaymentsRepository,
+      {} as StripePixClient,
+      {} as StripeWebhookVerifier,
+    );
+    const filters = { status: 'PENDING' as const, movieId: 'movie' };
+
+    expect(await service.list('user', filters)).toEqual([
+      {
+        id: 'payment',
+        rentalId: 'rental',
+        movieId: 'movie',
+        amountCents: 1200,
+        status: 'PENDING',
+        pixCode: null,
+        startsAt: null,
+        endsAt: null,
+      },
+    ]);
+    expect(repository.list).toHaveBeenCalledWith('user', filters);
+  });
+});

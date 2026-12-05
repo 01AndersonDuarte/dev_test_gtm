@@ -3,6 +3,23 @@ import { ApiHeader, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 import { PaymentResponseDto } from '../dto/payment-response.dto.js';
 
+export function ApiListPayments() {
+  return applyDecorators(
+    ApiOperation({
+      summary: 'Lista pagamentos do titular com filtros combináveis',
+    }),
+    ApiResponse({
+      status: 200,
+      description:
+        'Pagamentos em ordem decrescente de criação e ID; lista vazia quando não há resultados',
+      type: PaymentResponseDto,
+      isArray: true,
+    }),
+    ApiResponse({ status: 400, description: 'Filtro inválido' }),
+    ApiResponse({ status: 401, description: 'Não autenticado' }),
+  );
+}
+
 export function ApiGetPayment() {
   return applyDecorators(
     ApiOperation({ summary: 'Consulta pagamento do titular' }),

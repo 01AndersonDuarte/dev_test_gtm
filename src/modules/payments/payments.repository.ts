@@ -8,6 +8,7 @@ import {
   lockRental,
 } from './payment-transactions.js';
 import type { PaymentNotification } from './payment-notification.js';
+import type { PaymentFiltersDto } from './dto/payment-filters.dto.js';
 
 export type RentalRequest = {
   movieId: string;
@@ -23,6 +24,17 @@ export class PaymentsRepository {
     return this.prisma.payment.findFirst({
       where: { id, rental: { userId } },
       include: { rental: true },
+    });
+  }
+
+  list(userId: string, filters: PaymentFiltersDto) {
+    return this.prisma.payment.findMany({
+      where: {
+        rental: { userId, movieId: filters.movieId },
+        status: filters.status,
+      },
+      include: { rental: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
   }
 

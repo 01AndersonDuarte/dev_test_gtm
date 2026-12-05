@@ -7,7 +7,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 
-import type { Payment } from '../../generated/prisma/client.js';
+import type { Payment, Rental } from '../../generated/prisma/client.js';
+import type { PaymentFiltersDto } from './dto/payment-filters.dto.js';
 import type { RentalRequest } from './payments.repository.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { PaymentRejectedError } from './payment-notification.js';
@@ -42,7 +43,17 @@ export class PaymentsService {
       throw new NotFoundException('Pagamento não encontrado');
     }
 
+    return this.toPublicPayment(payment);
+  }
+
+  async list(userId: string, filters: PaymentFiltersDto) {
+    const payments = await this.payments.list(userId, filters);
+    return payments.map((payment) => this.toPublicPayment(payment));
+  }
+
+  private toPublicPayment(payment: Payment & { rental: Rental }) {
     const {
+      id,
       rentalId,
       amountCents,
       status,

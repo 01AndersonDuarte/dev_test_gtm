@@ -18,9 +18,9 @@ RF3, RF6, RF7
 
 ## Subtarefas
 
-- [ ] 8.1 Consultar e listar pagamentos pelo titular de Rental com filtros opcionais por movieId e status e ordem estável.
-- [ ] 8.2 Documentar filtros, lista vazia e erros no Swagger. Verificar que o ID de outro cliente nunca revela a cobrança.
-- [ ] 8.3 Executar a jornada de duas contas e conferir as consultas por ID e por filtros.
+- [x] 8.1 Consultar e listar pagamentos pelo titular de Rental com filtros opcionais por movieId e status e ordem estável.
+- [x] 8.2 Documentar filtros, lista vazia e erros no Swagger. Verificar que o ID de outro cliente nunca revela a cobrança.
+- [x] 8.3 Executar a jornada de duas contas e conferir as consultas por ID e por filtros.
 
 ## Detalhes de implementação
 
@@ -32,8 +32,8 @@ CA-08, CA-09 no [PRD](prd.md).
 
 ## Testes da tarefa
 
-- [ ] TI-06 — Autorização e histórico. Cruzar duas contas, filtros combinados, lista vazia e tentativas de consultar ou reutilizar ID alheio
-- [ ] E2E-03 — Autenticar duas contas via HTTP, alugar pelo ID do filme e verificar histórico isolado e rejeição de token inválido
+- [x] TI-06 — Autorização e histórico. Cruzar duas contas, filtros combinados, lista vazia e tentativas de consultar ou reutilizar ID alheio
+- [x] E2E-03 — Autenticar duas contas via HTTP, alugar pelo ID do filme e verificar histórico isolado e rejeição de token inválido
 
 ## Arquivos relevantes
 
