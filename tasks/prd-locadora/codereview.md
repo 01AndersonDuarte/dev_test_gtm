@@ -10,7 +10,7 @@
 | Regra | Status | Observações |
 |------|--------|-------------|
 | Estrutura por recurso e NestJS | OK | Módulos, controllers, serviços, repositórios e Prisma seguem a organização prevista. |
-| Cobertura e testes | NOK | A configuração omitia arquivos não importados; corrigida nesta revisão. As métricas globais agora passam, mas `main.ts` permanece sem cobertura automatizada direta. As jornadas E2E manuais foram informadas pelo usuário e não repetidas nesta revisão. |
+| Cobertura e testes | OK com ressalvas | A configuração omitia arquivos não importados; corrigida nesta revisão. O teste de inicialização executa `main.ts` e valida Swagger, entrada inválida e assinatura do webhook. As jornadas E2E manuais foram informadas pelo usuário e não repetidas nesta revisão. |
 | Padrões de código | NOK | O limite de classe foi atualizado para 200 linhas a pedido do usuário; `PaymentsService` atende à nova regra. Funções de documentação em `movies.decorator.ts` e `payments.decorator.ts` ultrapassam 30 linhas. Há também testes com funções extensas. |
 | TypeScript, contratos e logging | OK com ressalvas | Build e lint passam. A suíte verifica autenticação, serialização, logs e contratos; persistem exceções de estilo identificadas acima. |
 | Commits | OBSERVAÇÃO | O incremento desta revisão deve ser registrado com os arquivos explicitamente selecionados, preservando qualquer conteúdo previamente staged. |
@@ -43,10 +43,10 @@
 ## Testes
 - `npm run lint`: passou sem avisos após remover variável de captura não usada.
 - `npm run build`: passou.
-- `npm test`: 35 testes passando em 9 arquivos.
-- `npm run test:cov`: 35 testes passando; instruções 89,23%, ramificações 81,39%, funções 87,05%, linhas 89,00%. Meta global: 80% em cada métrica. Inclui `src/**/*.ts`, exceto Prisma gerado.
+- `npm test`: 35 testes passando em 9 arquivos na execução anterior à inclusão dos testes de inicialização.
+- `npm run test:cov`: 37 testes passando em 10 arquivos; instruções 93,40%, ramificações 82,94%, funções 90,58%, linhas 93,26%. Meta global: 80% em cada métrica. Inclui `src/**/*.ts`, exceto Prisma gerado; `main.ts` atingiu 100% de linhas e 50% de ramificações.
 - `npm run test:e2e`: 22 testes passando em 5 arquivos, com seis migrações em PostgreSQL isolado.
-- Total: 57 testes distintos, 57 passando, 0 falhando. As jornadas E2E-01 e E2E-02 foram informadas pelo usuário como testadas manualmente via Swagger; não foram repetidas nesta revisão.
+- Total: 59 testes distintos, 59 passando, 0 falhando, considerando a última execução de cada suíte. As jornadas E2E-01 e E2E-02 foram informadas pelo usuário como testadas manualmente via Swagger; não foram repetidas nesta revisão.
 - Testcontainers usou portas temporárias 32773 e 32775 para PostgreSQL; os containers foram removidos. Supertest usou portas efêmeras; os processos das suítes terminaram.
 
 ## Problemas encontrados
@@ -56,7 +56,7 @@
 | Média, resolvido | `tasks/prd-locadora/techspec.md` | 161 | A especificação anterior exigia hospedar a imagem, enquanto a entrega usa Vercel/Neon. | TechSpec atualizada conforme decisão do usuário. |
 | Média, resolvido | `src/modules/payments/payments.service.ts` | 20 | A classe tem 121 linhas. | Usuário atualizou o limite da regra para 200 linhas; a classe atende ao novo limite. |
 | Média | `src/modules/movies/decorators/movies.decorator.ts` | 20 | Função excede 30 linhas; o mesmo ocorre na documentação do webhook. | Extrair blocos de documentação coesos. |
-| Média | `src/main.ts` | 10 | Inicialização não possui cobertura automatizada direta, embora a regra de testes exija cobertura de todo código. | Acrescentar verificação automatizada significativa da inicialização. |
+| Média, corrigido | `src/main.ts` | 10 | Inicialização não possuía cobertura automatizada direta. | Testes iniciam a aplicação real e verificam Swagger, validação e assinatura de webhook. A ramificação de porta padrão ainda não é exercitada. |
 | Média, corrigido | `vitest.config.ts` | 11 | Arquivos não importados eram omitidos do cálculo; incluindo-os, branches caía para 79,84%. | Inclusão explícita do código de produção e testes de erros relevantes elevam branches a 81,39%. |
 | Baixa, corrigido | `test/integration/support/global-setup.ts` | 20 | Falha ao iniciar o container provocava erro secundário no teardown. | Encerramento condicional do container. |
 
@@ -67,7 +67,7 @@
 
 ## Recomendações
 - Registrar data e evidências das jornadas manuais informadas pelo usuário, para permitir sua rastreabilidade.
-- Reduzir funções acima dos limites da regra e ampliar cobertura das partes ainda não exercitadas, inclusive inicialização e tratamento de indisponibilidade do banco.
+- Reduzir funções acima dos limites da regra e ampliar cobertura das partes ainda não exercitadas, inclusive porta padrão e tratamento de indisponibilidade do banco.
 
 ## Conclusão
-Reprovado pelas violações de limites de funções remanescentes e pela ausência de cobertura automatizada direta da inicialização. O usuário confirmou que testou as jornadas via Swagger e escolheu manter Vercel/Neon; os registros foram atualizados. Os comandos automatizados passam e a cobertura global foi corrigida. A execução manual informada não foi repetida nesta revisão.
+Reprovado pelas violações de limites de funções remanescentes. A inicialização agora tem cobertura automatizada direta. O usuário confirmou que testou as jornadas via Swagger e escolheu manter Vercel/Neon; os registros foram atualizados. Os comandos automatizados passam e a cobertura global foi corrigida. A execução manual informada não foi repetida nesta revisão.
