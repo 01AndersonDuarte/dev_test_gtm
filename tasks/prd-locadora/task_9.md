@@ -23,7 +23,7 @@ RF5, RF8
 - [ ] 9.3 Validar o README em clone limpo. Documentar objetivo, arquitetura, gateway, variáveis, banco, portas, execução, Swagger, testes, reconciliação e uso e revisão da IA. Registrar resultados sem dados sensíveis.
 - [ ] 9.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
 
-- [ ] 9.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
+- [x] 9.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
 - [ ] 9.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
 - [ ] 9.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
 
@@ -39,7 +39,7 @@ CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07, CA-10, CA-11 no [PRD](prd.md).
 
 ### Testes de integração
 
-- [ ] TI-07 — Logs JSON no modo de produção. Conferir correlação e ausência de valores sensíveis sentinela no sucesso e no erro
+- [x] TI-07 — Logs JSON no modo de produção. Conferir correlação e ausência de valores sensíveis sentinela no sucesso e no erro
 
 ### Testes de ponta a ponta
 
@@ -64,14 +64,16 @@ Responder ao e-mail recebido, após validar a integração e o acesso da equipe 
 
 Assunto: Entrega do desafio Back-end Júnior — [Nome completo]
 
-Nome completo: [preencher]
+Nome completo: Anderson Duarte de Sousa
 
 Link do repositório GitHub: https://github.com/01AndersonDuarte/dev_test_gtm
 
 Integração de pagamento utilizada: Stripe (sandbox Pix)
 
-Swagger UI (URL ou rota local): http://localhost:3000/docs
+Swagger UI (URL ou rota local): https://devtestgtmapi.vercel.app/docs
 
-URL da API hospedada (opcional): [preencher se houver]
+URL da API hospedada (opcional): https://devtestgtmapi.vercel.app
 
 Observações (opcional): [preencher se necessário]
+
+- Em 05/12/2026, Vercel e Neon publicados: health, Swagger, cadastro, login, catálogo, histórico e criação e reuso de Pix no sandbox passaram. O webhook recebeu confirmação automática da Stripe e o aluguel foi validado com duração de 72 horas. O teste foi realizado por HTTP, sem execução manual no Swagger UI.

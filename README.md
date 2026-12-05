@@ -2,6 +2,10 @@
 
 API de aluguel digital de filmes com pagamento Pix no sandbox Stripe. O cliente autenticado pode recuperar a cobrança pendente e consultar seu histórico; o webhook assinado ativa o aluguel por 72 horas. A aplicação usa NestJS, Prisma e PostgreSQL 17, com módulos de autenticação, catálogo e pagamentos. Os dados são persistidos no PostgreSQL e o preço é armazenado em centavos de real.
 
+## API hospedada
+
+A API de testes está em https://devtestgtmapi.vercel.app e o Swagger UI em https://devtestgtmapi.vercel.app/docs. O banco é PostgreSQL gerenciado pelo Neon, conectado à Vercel. O endpoint de eventos do sandbox Stripe é `POST /webhooks/stripe`.
+
 ## Configuração
 
 Copie `.env.example` para `.env` e configure `DATABASE_URL`, `JWT_SECRET` (valor longo e aleatório), `STRIPE_SECRET_KEY` (chave de teste) e `STRIPE_WEBHOOK_SECRET` (segredo do endpoint de teste). `PORT` determina a porta da API. Nunca compartilhe o arquivo `.env`. O Compose sobrescreve `DATABASE_URL` para acessar seu próprio banco.
@@ -69,4 +73,4 @@ Os testes E2E usam Testcontainers e precisam de Docker acessível. Eles criam um
 
 ## Uso de IA e verificação
 
-A implementação foi assistida por IA e revisada por meio de inspeção de código, lint, compilação e testes automatizados. Em 04/12/2026, passaram 34 testes unitários e 22 E2E; a cobertura foi de 90,18% de instruções, 81,10% de ramificações, 88,09% de funções e 89,96% de linhas. Em 05/12/2026, um clone limpo passou na instalação, compilação e nos 34 testes unitários; o Docker Compose foi verificado com volume vazio e preservou uma conta após reinício. Esses testes não comprovam a execução da jornada em uma instância HTTPS hospedada ou uma cobrança real no sandbox.
+O Codex (OpenAI) auxiliou no planejamento, na implementação dos módulos, testes, documentação e implantação. As alterações foram revisadas por inspeção de código e validadas com testes automatizados e verificações da implantação. A implementação foi assistida por IA e revisada por meio de inspeção de código, lint, compilação e testes automatizados. Em 04/12/2026, passaram 34 testes unitários e 22 E2E; a cobertura foi de 90,18% de instruções, 81,10% de ramificações, 88,09% de funções e 89,96% de linhas. Em 05/12/2026, um clone limpo passou na instalação, compilação e nos 34 testes unitários; o Docker Compose foi verificado com volume vazio e preservou uma conta após reinício. Em 05/12/2026, na instância HTTPS, foram verificados cadastro, login, catálogo, criação e reuso do Pix, histórico e confirmação automática pelo webhook da Stripe; o aluguel confirmado durou 72 horas. O teste hospedado foi feito por requisições HTTP; a execução manual completa pela interface Swagger permanece pendente.
