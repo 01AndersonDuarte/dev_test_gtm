@@ -1,7 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
@@ -20,7 +19,6 @@ export function ApiListMovies() {
 export function ApiRentMovie() {
   return applyDecorators(
     ApiBearerAuth(),
-    ApiBody({ required: false, schema: { type: 'object', maxProperties: 0 } }),
     ApiOperation({ summary: 'Aluga um filme e cria cobrança Pix de teste' }),
     ApiResponse({
       status: 201,

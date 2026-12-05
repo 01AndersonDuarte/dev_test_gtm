@@ -160,7 +160,12 @@ describe('movie rentals', () => {
       .post(`/movies/${randomUUID()}/rent`)
       .auth(token, { type: 'bearer' })
       .expect(404);
-    await rent().send({ paymentId: randomUUID() }).expect(400);
+    const suppliedId = randomUUID();
+    const result = await rent()
+      .send({ paymentId: suppliedId, amountCents: 1 })
+      .expect(201);
+    expect(result.body.id).not.toBe(suppliedId);
+    expect(result.body.amountCents).toBe(1500);
     await request(app.getHttpServer())
       .post('/payments')
       .auth(token, { type: 'bearer' })

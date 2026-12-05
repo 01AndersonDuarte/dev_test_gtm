@@ -68,24 +68,10 @@ describe('movie rental', () => {
         rent,
       } as unknown as MoviesService);
       const response = { status: vi.fn() };
-      expect(
-        await controller.rent({}, movie.id, user, response as never),
-      ).toEqual({ id: 'payment' });
+      expect(await controller.rent(movie.id, user, response as never)).toEqual({
+        id: 'payment',
+      });
       expect(response.status).toHaveBeenCalledWith(created ? 201 : 200);
-    },
-  );
-
-  it.each([{ paymentId: 'unwanted' }, [], 'invalid'])(
-    'rejects non-empty or invalid request bodies',
-    async (body) => {
-      const rent = vi.fn();
-      const controller = new MoviesController({
-        rent,
-      } as unknown as MoviesService);
-      await expect(
-        controller.rent(body, movie.id, user, {} as never),
-      ).rejects.toMatchObject({ status: 400 });
-      expect(rent).not.toHaveBeenCalled();
     },
   );
 

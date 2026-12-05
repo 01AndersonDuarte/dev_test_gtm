@@ -1,6 +1,4 @@
 import {
-  Body,
-  BadRequestException,
   Controller,
   Get,
   Post,
@@ -40,19 +38,10 @@ export class MoviesController {
   @SerializeOptions({ type: PaymentResponseDto, excludeExtraneousValues: true })
   @ApiRentMovie()
   async rent(
-    @Body() body: unknown,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @User() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ) {
-    if (
-      body != null &&
-      (typeof body !== 'object' ||
-        Array.isArray(body) ||
-        Object.keys(body).length)
-    ) {
-      throw new BadRequestException('O corpo deve estar vazio');
-    }
     const result = await this.movies.rent(id, user.id);
     response.status(result.created ? HttpStatus.CREATED : HttpStatus.OK);
     return result.payment;

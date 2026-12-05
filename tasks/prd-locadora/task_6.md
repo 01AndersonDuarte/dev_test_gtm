@@ -20,7 +20,7 @@ RF1, RF2, RF3, RF6
 
 - [x] 6.1 Substituir POST /payments por POST /movies/{id}/rent. Movies identifica o titular, consulta o filme e seu preço e solicita a cobrança a Payments.
 - [x] 6.2 Gerar rentalId e paymentId no backend. Coordenar o primeiro pedido e os reenvios simultâneos por titular e filme. Devolver o Pix existente enquanto pendente, inclusive depois de uma resposta perdida.
-- [x] 6.3 Impedir nova cobrança durante o período ativo. Preservar a referência após timeout e permitir aluguéis independentes por clientes distintos. Documentar no Swagger o pedido com corpo vazio.
+- [x] 6.3 Impedir nova cobrança durante o período ativo. Preservar a referência após timeout e permitir aluguéis independentes por clientes distintos. Documentar no Swagger o pedido sem corpo; qualquer corpo enviado é ignorado.
 
 ## Detalhes de implementação
 

@@ -79,7 +79,7 @@ Usar o envelope de exceções Nest com statusCode, message (texto ou lista de va
 | POST /auth/signin | email e password | 200 {accessToken}, 400 entrada inválida, 401 credenciais inválidas |
 | GET /payments | Bearer e filtros opcionais status (PENDING, PAID, FAILED) e movieId (UUID v4) | 200 Payment[] ordenado por createdAt desc, id desc, inclusive [], 400 filtro inválido, 401 token ausente ou inválido |
 | GET /movies | Sem parâmetros | 200 lista de Movie, inclusive [] em base vazia |
-| POST /movies/{id}/rent | Bearer e ID do filme no caminho. Corpo vazio. | 201 ao criar, 200 ao recuperar o Pix pendente, 400 ID inválido, 401 sem autenticação, 404 filme ausente, 409 aluguel ativo, 502 recusa definitiva, 503 resultado incerto. Aluguel ativo impede nova cobrança. |
+| POST /movies/{id}/rent | Bearer e ID do filme no caminho. O corpo da requisição é ignorado. | 201 ao criar, 200 ao recuperar o Pix pendente, 400 ID inválido, 401 sem autenticação, 404 filme ausente, 409 aluguel ativo, 502 recusa definitiva, 503 resultado incerto. Aluguel ativo impede nova cobrança. |
 | GET /payments/{id} | Bearer e UUID v4 da operação | 200 Payment, 400 UUID inválido, 401 token ausente ou inválido, 404 inexistente ou de outro titular |
 | POST /webhooks/stripe | JSON e header Stripe-Signature segundo o contrato abaixo | 200 texto success após persistir ou reconhecer repetição, 400 payload inválido, 401 assinatura inválida, 404 referência ausente, 409 divergência de identidade, valor ou moeda, 503 falha temporária de persistência |
 | GET /health | Sem parâmetros | 200 banco conectado, 503 banco indisponível, conforme controller existente |
