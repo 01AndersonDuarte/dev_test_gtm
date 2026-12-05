@@ -41,7 +41,7 @@ Pelo Swagger UI, o cliente escolhe um filme, recebe o Pix e acompanha o aluguel 
 - CA-06 (RF2–4). Entrada inválida, referência desconhecida, assinatura inválida e divergência de valor recebem erro apropriado e preservam as cobranças e os períodos de aluguel.
 - CA-07 (RF5). A partir de um clone limpo, o avaliador consegue configurar credenciais externamente, executar a aplicação, abrir o Swagger UI, testar as rotas e reproduzir os testes pelo README. O README identifica o gateway, o uso de IA e a validação realizada.
 
-- CA-08 (RF6). Cadastro válido cria uma conta, e-mail repetido é recusado e credenciais válidas permitem entrar. Senha inválida e token ausente, inválido ou expirado impedem o acesso protegido.
+- CA-08 (RF6). Cadastro válido cria uma conta; cadastro com e-mail ou CPF repetido não cria outra conta e retorna a mesma resposta pública 200. Credenciais válidas permitem entrar. Senha inválida e token ausente, inválido ou expirado impedem o acesso protegido.
 - CA-09 (RF6–7). Duas contas podem alugar o mesmo título. Cada uma consulta apenas os próprios pagamentos. O histórico ordena do mais recente para o mais antigo e permite combinar filme e situação, inclusive com resultado vazio.
 - CA-10 (RF8). Docker Compose inicia uma instalação limpa. A URL HTTPS de testes serve o Swagger UI e recebe um webhook assinado pela Stripe para a cobrança de teste. O README permite ao avaliador repetir o fluxo hospedado.
 - CA-11 (RF8). No ambiente hospedado de testes, uma requisição de criação e uma confirmação geram logs JSON correlacionáveis ao pagamento. Os logs omitem senhas, hashes, tokens, credenciais e dados do pagador. O endpoint de login entrega o token ao titular e o hash da senha permanece privado.

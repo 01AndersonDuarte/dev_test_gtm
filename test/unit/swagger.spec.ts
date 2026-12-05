@@ -21,7 +21,8 @@ describe('OpenAPI delivery', () => {
     await app.init();
 
     try {
-      await request(app.getHttpServer()).get('/docs/').expect(200);
+      const page = await request(app.getHttpServer()).get('/docs/').expect(200);
+      expect(page.text).toContain('name="viewport" content="width=device-width, initial-scale=1"');
       await request(app.getHttpServer())
         .get('/docs/swagger-ui.css')
         .expect(200);

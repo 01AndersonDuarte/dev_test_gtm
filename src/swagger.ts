@@ -22,5 +22,7 @@ export function setupSwagger(app: INestApplication): void {
 
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config), {
     customSwaggerUiPath: swaggerAssetsPath,
+    customJsStr:
+      `document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width, initial-scale=1">');`,
   });
 }
