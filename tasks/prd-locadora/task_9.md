@@ -49,3 +49,11 @@ CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07, CA-10, CA-11 no [PRD](prd.md).
 ## Arquivos relevantes
 
 src/main.ts, src/modules/, test/integration/, vitest.config.ts, README.md, .env.example.
+
+## Progresso verificado
+
+- Swagger e contrato OpenAPI servidos e verificados automaticamente; documentação do webhook e parâmetros ampliada.
+- Logs HTTP em JSON com campos selecionados e dados sentinela ausentes em respostas de sucesso e falha; eventos de pagamento incluem a referência. A verificação completa de correlação permanece pendente.
+- Lint e build passaram; 34 testes unitários e 22 E2E passaram; cobertura mínima de 80% atingida em todas as métricas.
+- Em 05/12/2026, instalação, build e testes unitários passaram em clone limpo; Compose em volume isolado serviu health e Swagger e preservou conta após reinício.
+- Leitura do repositório remoto confirmada. Fluxo Stripe via Swagger, implantação HTTPS, validação hospedada, auditoria de segredos no histórico e campos de e-mail conforme enunciado permanecem pendentes.

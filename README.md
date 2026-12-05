@@ -19,7 +19,7 @@ A API fica disponível em `http://localhost:5000` e o PostgreSQL em `localhost:5
 
 ## Execução local
 
-Requisitos: Node.js 24, npm e PostgreSQL 17 local. Crie um banco e configure `DATABASE_URL` no `.env` para apontar para ele.
+Requisitos: Node.js 24.15 ou superior na série 24, npm e PostgreSQL 17 local. Crie um banco e configure `DATABASE_URL` no `.env` para apontar para ele.
 
 ```bash
 cp .env.example .env
@@ -69,4 +69,4 @@ Os testes E2E usam Testcontainers e precisam de Docker acessível. Eles criam um
 
 ## Uso de IA e verificação
 
-A implementação foi assistida por IA e revisada por meio de inspeção de código, lint, compilação e testes automatizados. Em 04/12/2026, passaram 34 testes unitários e 22 E2E; a cobertura foi de 90,18% de instruções, 81,10% de ramificações, 88,09% de funções e 89,96% de linhas. Esses testes não comprovam a execução da jornada em uma instância HTTPS hospedada ou uma cobrança real no sandbox.
+A implementação foi assistida por IA e revisada por meio de inspeção de código, lint, compilação e testes automatizados. Em 04/12/2026, passaram 34 testes unitários e 22 E2E; a cobertura foi de 90,18% de instruções, 81,10% de ramificações, 88,09% de funções e 89,96% de linhas. Em 05/12/2026, um clone limpo passou na instalação, compilação e nos 34 testes unitários; o Docker Compose foi verificado com volume vazio e preservou uma conta após reinício. Esses testes não comprovam a execução da jornada em uma instância HTTPS hospedada ou uma cobrança real no sandbox.
