@@ -53,6 +53,8 @@ Se a classe ou o arquivo crescer, separe, por exemplo, a validação, a persist�
 
 Métodos e funções devem ter, no máximo, 30 linhas. Se o comportamento for maior, divida-o em métodos privados ou funções auxiliares com responsabilidades claras.
 
+Decorators e funções que compõem decorators não estão sujeitos a esse limite de linhas.
+
 ```ts
 function registerUser(input: RegisterUserInput): User {
   validateUserInput(input);

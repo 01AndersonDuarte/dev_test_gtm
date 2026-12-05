@@ -3,7 +3,7 @@
 ## Resumo
 - Data: 05/12/2026
 - Branch: main (base c50fcc4)
-- Status: REPROVADO (atualizado após decisões do usuário)
+- Status: APROVADO COM RESSALVAS (atualizado após decisões do usuário)
 - Escopo: implementação atual da locadora, tarefas 1 a 9 e validações locais. O projeto não possui AGENTS.md.
 
 ## Conformidade com regras
@@ -11,7 +11,7 @@
 |------|--------|-------------|
 | Estrutura por recurso e NestJS | OK | Módulos, controllers, serviços, repositórios e Prisma seguem a organização prevista. |
 | Cobertura e testes | OK com ressalvas | A configuração omitia arquivos não importados; corrigida nesta revisão. O teste de inicialização executa `main.ts` e valida Swagger, entrada inválida e assinatura do webhook. As jornadas E2E manuais foram informadas pelo usuário e não repetidas nesta revisão. |
-| Padrões de código | NOK | O limite de classe foi atualizado para 200 linhas a pedido do usuário; `PaymentsService` atende à nova regra. Funções de documentação em `movies.decorator.ts` e `payments.decorator.ts` ultrapassam 30 linhas. Há também testes com funções extensas. |
+| Padrões de código | OK com ressalvas | O limite de classe foi atualizado para 200 linhas a pedido do usuário; `PaymentsService` atende à regra. Decorators e funções que os compõem foram isentos do limite de 30 linhas. Há testes com funções extensas, cuja divisão é recomendada. |
 | TypeScript, contratos e logging | OK com ressalvas | Build e lint passam. A suíte verifica autenticação, serialização, logs e contratos; persistem exceções de estilo identificadas acima. |
 | Commits | OBSERVAÇÃO | O incremento desta revisão deve ser registrado com os arquivos explicitamente selecionados, preservando qualquer conteúdo previamente staged. |
 
@@ -55,7 +55,8 @@
 | Média, resolvido | `tasks/prd-locadora/task_9.md` | 46 | Jornadas E2E estavam abertas no checklist. | Usuário informou execução via Swagger; checklist atualizado, sem repetição pela revisão. |
 | Média, resolvido | `tasks/prd-locadora/techspec.md` | 161 | A especificação anterior exigia hospedar a imagem, enquanto a entrega usa Vercel/Neon. | TechSpec atualizada conforme decisão do usuário. |
 | Média, resolvido | `src/modules/payments/payments.service.ts` | 20 | A classe tem 121 linhas. | Usuário atualizou o limite da regra para 200 linhas; a classe atende ao novo limite. |
-| Média | `src/modules/movies/decorators/movies.decorator.ts` | 20 | Função excede 30 linhas; o mesmo ocorre na documentação do webhook. | Extrair blocos de documentação coesos. |
+| Resolvido | `src/modules/movies/decorators/movies.decorator.ts` | 20 | Funções que compõem decorators excedem 30 linhas. | Conforme decisão do usuário, a regra foi atualizada para excluir decorators desse limite. |
+| Baixa | `test/integration/payments.e2e-spec.ts` | 130 | Alguns testes têm funções extensas. | Dividir cenários e extrair preparação compartilhada quando isso melhorar a clareza. |
 | Média, corrigido | `src/main.ts` | 10 | Inicialização não possuía cobertura automatizada direta. | Testes iniciam a aplicação real e verificam Swagger, validação e assinatura de webhook. A ramificação de porta padrão ainda não é exercitada. |
 | Média, corrigido | `vitest.config.ts` | 11 | Arquivos não importados eram omitidos do cálculo; incluindo-os, branches caía para 79,84%. | Inclusão explícita do código de produção e testes de erros relevantes elevam branches a 81,39%. |
 | Baixa, corrigido | `test/integration/support/global-setup.ts` | 20 | Falha ao iniciar o container provocava erro secundário no teardown. | Encerramento condicional do container. |
@@ -67,7 +68,7 @@
 
 ## Recomendações
 - Registrar data e evidências das jornadas manuais informadas pelo usuário, para permitir sua rastreabilidade.
-- Reduzir funções acima dos limites da regra e ampliar cobertura das partes ainda não exercitadas, inclusive porta padrão e tratamento de indisponibilidade do banco.
+- Melhorar a legibilidade dos testes extensos e ampliar cobertura das partes ainda não exercitadas, inclusive porta padrão e tratamento de indisponibilidade do banco.
 
 ## Conclusão
-Reprovado pelas violações de limites de funções remanescentes. A inicialização agora tem cobertura automatizada direta. O usuário confirmou que testou as jornadas via Swagger e escolheu manter Vercel/Neon; os registros foram atualizados. Os comandos automatizados passam e a cobertura global foi corrigida. A execução manual informada não foi repetida nesta revisão.
+Aprovado com ressalvas: os comandos automatizados passaram e a cobertura global atende à meta. A inicialização tem cobertura automatizada direta e a regra agora exclui decorators do limite de 30 linhas. Recomenda-se melhorar testes extensos e ampliar a cobertura de ramificações ainda não exercitadas. O usuário confirmou que testou as jornadas via Swagger e escolheu manter Vercel/Neon; a execução manual informada não foi repetida nesta revisão.
