@@ -7,3 +7,5 @@ dist/
 src/generated/prisma/
 coverage/
 .vercel/
+
+.env.local
