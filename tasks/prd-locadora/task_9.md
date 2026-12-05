@@ -24,7 +24,7 @@ RF5, RF8
 - [x] 9.4 Conferir histórico de commits, ausência de segredos e acesso ao GitHub. Preparar para o candidato o assunto e os campos do e-mail de entrega conforme o enunciado.
 
 - [x] 9.5 Configurar `nestjs-pino` e `pino-http` conforme a TechSpec, ligar o logger no bootstrap e verificar logs de sucesso e falha usando dados sentinela.
-- [x] 9.6 Validar Docker Compose em volume vazio e reinício persistente. Implantar a imagem em ambiente HTTPS de testes com banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
+- [x] 9.6 Validar Docker Compose em volume vazio e reinício persistente. Manter a implantação de testes em Vercel/Neon, com HTTPS, banco persistente, chave secreta de teste e segredo do endpoint Stripe configurados. Verificar health, Swagger e confirmação simulada, registrar URLs e data no README.
 - [x] 9.7 Exercitar cadastro, login, Authorize e histórico privado via Swagger na instância hospedada.
 
 ## Detalhes de implementação
@@ -43,8 +43,10 @@ CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07, CA-10, CA-11 no [PRD](prd.md).
 
 ### Testes de ponta a ponta
 
-- [ ] E2E-01 — Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas
-- [ ] E2E-02 — Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README
+- [x] E2E-01 — Jornada HTTP. Listar, criar, pagar via callback assinado e consultar após reabrir a aplicação com o mesmo banco. Verificar 400, 401, 404 e 409 com entradas inválidas.
+- [x] E2E-02 — Entrega. Abrir Swagger, conferir operações, schemas, exemplos e status e executar a jornada local pelas instruções do README.
+
+O usuário informou durante a revisão que as jornadas E2E foram testadas via Swagger. A execução manual foi informada pelo usuário e não foi repetida por esta revisão; detalhes de data e evidências individuais não foram fornecidos.
 
 ## Arquivos relevantes
 
@@ -77,4 +79,4 @@ URL da API hospedada (opcional): https://devtestgtmapi.vercel.app
 
 Observações (opcional): [preencher se necessário]
 
-- Em 05/12/2026, Vercel e Neon publicados: health, Swagger, cadastro, login, catálogo, histórico e criação e reuso de Pix no sandbox passaram. O webhook recebeu confirmação automática da Stripe e o aluguel foi validado com duração de 72 horas. O teste foi realizado por HTTP, sem execução manual no Swagger UI.
+- Na verificação anteriormente registrada em 05/12/2026, Vercel e Neon publicados: health, Swagger, cadastro, login, catálogo, histórico e criação e reuso de Pix no sandbox passaram. O webhook recebeu confirmação automática da Stripe e o aluguel foi validado com duração de 72 horas. Essa verificação específica foi realizada por HTTP, sem execução manual no Swagger UI; a execução das jornadas via Swagger foi posteriormente informada pelo usuário, conforme registro acima.

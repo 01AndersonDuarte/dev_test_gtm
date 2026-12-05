@@ -148,7 +148,7 @@ Node 24, PostgreSQL 17 e Docker Compose. O sandbox requer STRIPE_SECRET_KEY para
 
 Seguir a configuração de `dev_test_cobuccio/src/app.module.ts`: registrar `LoggerModule.forRoot` de `nestjs-pino` com `pinoHttp.level` em `info`. Em `NODE_ENV=production`, emitir JSON em stdout. Nos demais ambientes, usar `pino-pretty` com `colorize: true`, `translateTime: 'SYS:standard'` e `singleLine: true`. Remover `req.headers.authorization` com `redact.remove: true`. No bootstrap, usar `bufferLogs: true` e `app.useLogger(app.get(Logger))` com o Logger de `nestjs-pino`. Nos serviços, usar o Logger do Nest com o nome da classe.
 
-Para validar JSON no deploy de testes, executar a imagem com `NODE_ENV=production` e credenciais de sandbox. Na criação do Pix e no webhook, registrar a referência do pagamento e a transição de estado para correlacionar os eventos. Selecionar campos públicos e omitir corpos, query strings, cookies, cabeçalhos de autenticação e assinatura, códigos Pix e dados do pagador. Manter /health para a verificação do banco.
+Para validar JSON, executar a aplicação com `NODE_ENV=production` e credenciais de sandbox, inclusive na imagem usada localmente. Na criação do Pix e no webhook, registrar a referência do pagamento e a transição de estado para correlacionar os eventos. Selecionar campos públicos e omitir corpos, query strings, cookies, cabeçalhos de autenticação e assinatura, códigos Pix e dados do pagador. Manter /health para a verificação do banco.
 
 ## Considerações técnicas
 
@@ -158,7 +158,7 @@ A unidade de concorrência para iniciar um aluguel é o par titular e filme. Par
 
 ### Ambiente de testes
 
-Reutilizar o Dockerfile e o Compose existentes. Validar a imagem com API e PostgreSQL partindo de volume vazio e reiniciar preservando dados. No ambiente de testes, usar uma instância da imagem com PostgreSQL persistente, migrations no start, HTTPS, /health e segredos injetados pelo host. Registrar no README as URLs verificadas da API e do Swagger e a data do teste com webhook simulado. Escolher a hospedagem conforme a conta disponível.
+Reutilizar o Dockerfile e o Compose existentes para validar localmente a imagem com API e PostgreSQL partindo de volume vazio e reiniciar preservando dados. Para o ambiente HTTPS de testes, manter a implantação existente na Vercel, com PostgreSQL persistente no Neon, migrations durante o build, /health e segredos configurados no ambiente de hospedagem. A imagem Docker não é o artefato da implantação hospedada. Registrar no README as URLs verificadas da API e do Swagger e a data do teste com webhook simulado. Esta decisão substitui a exigência anterior de hospedar uma instância da imagem, conforme escolha do usuário na revisão.
 
 ### Riscos conhecidos
 
