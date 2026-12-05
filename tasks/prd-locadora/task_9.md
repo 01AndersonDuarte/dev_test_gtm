@@ -57,3 +57,25 @@ src/main.ts, src/modules/, test/integration/, vitest.config.ts, README.md, .env.
 - Lint e build passaram; 34 testes unitários e 22 E2E passaram; cobertura mínima de 80% atingida em todas as métricas.
 - Em 05/12/2026, instalação, build e testes unitários passaram em clone limpo; Compose em volume isolado serviu health e Swagger e preservou conta após reinício.
 - Leitura do repositório remoto confirmada. Fluxo Stripe via Swagger, implantação HTTPS, validação hospedada, auditoria de segredos no histórico e campos de e-mail conforme enunciado permanecem pendentes.
+
+## Divergência com o enunciado recebido
+
+A Stripe adotada no PRD e na TechSpec não atende ao requisito obrigatório de integração com Juntos Se Faz ou Pagsmile. Selecionar um dos dois provedores, revisar os requisitos e implementar e validar a integração de teste antes de considerar a entrega conforme. Deploy é opcional no enunciado, embora continue exigido por esta tarefa.
+
+### Rascunho do e-mail de entrega
+
+Responder ao e-mail recebido, após validar a integração e o acesso da equipe ao repositório. Para repositório privado, solicitar o usuário da equipe avaliadora.
+
+Assunto: Entrega do desafio Back-end Júnior — [Nome completo]
+
+Nome completo: [preencher]
+
+Link do repositório GitHub: https://github.com/01AndersonDuarte/dev_test_gtm
+
+Integração de pagamento utilizada: [Juntos Se Faz ou Pagsmile, após implementação]
+
+Swagger UI (URL ou rota local): http://localhost:3000/docs
+
+URL da API hospedada (opcional): [preencher se houver]
+
+Observações (opcional): [preencher se necessário]

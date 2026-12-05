@@ -2,6 +2,8 @@
 
 API de aluguel digital de filmes com pagamento Pix no sandbox Stripe. O cliente autenticado pode recuperar a cobrança pendente e consultar seu histórico; o webhook assinado ativa o aluguel por 72 horas. A aplicação usa NestJS, Prisma e PostgreSQL 17, com módulos de autenticação, catálogo e pagamentos. Os dados são persistidos no PostgreSQL e o preço é armazenado em centavos de real.
 
+> **Pendência do desafio:** a implementação atual usa Stripe, mas o enunciado exige Juntos Se Faz ou Pagsmile. É necessário substituir e validar a integração antes da entrega.
+
 ## Configuração
 
 Copie `.env.example` para `.env` e configure `DATABASE_URL`, `JWT_SECRET` (valor longo e aleatório), `STRIPE_SECRET_KEY` (chave de teste) e `STRIPE_WEBHOOK_SECRET` (segredo do endpoint de teste). `PORT` determina a porta da API. Nunca compartilhe o arquivo `.env`. O Compose sobrescreve `DATABASE_URL` para acessar seu próprio banco.
